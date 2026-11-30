@@ -322,6 +322,8 @@ async def _fetch_gdelt(topic: str, country_name: str, search: str, limit: int) -
         # GDELT allows one request per 5s per IP — serialise and space calls instead of bursting
         # and getting every one of them rejected.
         async with _GDELT_LOCK:
+            if time.monotonic() < _GDELT_COOLDOWN_UNTIL:
+                return []  # a 429 landed while we were queued on the lock
             wait = 5.2 - (time.monotonic() - _GDELT_LAST)
             if wait > 0:
                 await asyncio.sleep(wait)

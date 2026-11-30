@@ -1,0 +1,32 @@
+{
+  "summary": "Backend-only check of the CPU/background-job throttling changes (preview). Code review covered the GDELT lock/spacing/cooldown, the staggered and jittered boot jobs (seo.py boot_at 1/3/6/16/20 min plus 0-90s, news +12m, expo +9m, all with jitter), the 02:30 daily matrix job (kwargs daily=True, so if_stale=False), rebuild_matrix Semaphore(3) and the Mongo-backed CSL cache. All of these match the spec. Functional script (monkeypatched httpx): 3 GDELT calls run together were spaced 5.22s and 5.22s apart. A 429 set a 600s cooldown, and the next call returned [] in 0.0s with no HTTP request. load_sanctions() with _CSL_CACHE=None returned 54,366 names in 1.84s from Mongo with no HTTP request (HTTP was patched to raise). The Mongo doc has names (list) and at (ISO). Health check: 6/6 GETs passed. /api/health 200; sitemap 975 <loc>; /api/seo/matrix?limit=3 in 0.37s; /api/news/feed 24 live items (Google News works while GDELT is in cooldown); /api/news/status lists gdelt; /api/trade-intel/status ok:true. One small edge-case bug found: calls already queued on the GDELT lock when a 429 lands still send their HTTP request.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "news_engine._fetch_gdelt", "issue": "The cooldown is only checked BEFORE the lock is taken. Coroutines already waiting on _GDELT_LOCK when a 429 arrives still sleep 5.2s each and then send their HTTP request. Reproduced with a fake httpx.get that yields to the loop and returns 429: 3 calls run together sent 3 HTTP requests over 11.4s, where 1 was expected. Fix: inside `async with _GDELT_LOCK:`, check again with `if time.monotonic() < _GDELT_COOLDOWN_UNTIL: return []` before the sleep and the request."},
+      {"endpoint": "GET /api/news/feed (cache miss / refresh=1)", "issue": "build_feed waits for GDELT (httpx timeout 15s), and the lock also holds the 5.2s spacing and the HTTP call. A cold feed request took 18.2s here (topic=trade&refresh=1, GDELT slow and then 429). Several cold requests at once (different topic/country keys) queue roughly 5s each, and a country-scoped feed makes 2 GDELT calls (local + world). Consider giving the GDELT fetch its own short timeout (asyncio.wait_for ~4s) for user requests, or using GDELT only in the scheduled refresh_news."},
+      {"endpoint": "vbie_connectors.load_sanctions", "issue": "If the Mongo doc is stale (>20h) AND the trade.gov download fails, _CSL_CACHE becomes an EMPTY set, which leaves the sanctions gate open, even though up to 54k stale names are in Mongo. The same applies with force=True, which replaces a good in-memory list with an empty one. Fall back to the stale Mongo names (or keep the previous _CSL_CACHE) on download failure. There is also no lock, so concurrent cold callers can each start their own multi-MB download."},
+      {"endpoint": "news_engine._fetch_gdelt", "issue": "_GDELT_LAST is not updated when the request raises (timeout or connection error), so the next caller may fire straight away. This is minor."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/test_reports/iter89_gdelt_sanctions_check.py", "/app/test_reports/test_iter89_perf_health.py", "/app/test_reports/pytest/iter89_results.xml"],
+  "action_items": [
+    "news_engine._fetch_gdelt: check _GDELT_COOLDOWN_UNTIL again inside the lock (before the sleep) so queued waiters return [] after a 429",
+    "Optional: bound GDELT latency on user-facing feed builds (asyncio.wait_for ~4s, or skip GDELT outside refresh_news)",
+    "Optional: on CSL download failure, fall back to the stale Mongo names or the previous in-memory set instead of an empty set"
+  ],
+  "critical_code_review_comments": [
+    "seo.py: boot_at() is correct. random, datetime and timezone are imported. The matrix boot job runs with daily=False, so if_stale=True; the 02:30 cron passes daily=True, so it forces a rebuild",
+    "seo_pages.rebuild_matrix: Semaphore(3) confirmed. The other semaphores in the module are 4 and 2",
+    "expo_live and news_engine boot DateTriggers are at +9m and +12m with randint(0,90)s jitter",
+    "Evidence from the log: in the process started at ~05:02 with the final code, sitemap-refresh-boot ran at 05:03:47 (about +1m), 975 urls. There were no 'GDELT skipped' bursts after 04:52:36; the single later entry is one line at 05:05:30 caused by my one refresh=1 call. The only Traceback in the recent log is a CancelledError from the OLD-code matrix job (trigger 04:54, if_stale=True at seo.py:406), cancelled by E1's own reload at 04:59:30. It is expected and has nothing to do with the new code. The last 300 lines now contain 0 Tracebacks"
+  ],
+  "updated_files": ["/app/test_reports/iter89_gdelt_sanctions_check.py", "/app/test_reports/test_iter89_perf_health.py"],
+  "success_rate": {"backend": "95% (15/16 checks; the 1 failure is the queued-waiter cooldown edge case)", "frontend": "N/A (skipped as requested)"},
+  "seed_data_creation": "None. The 2 news/feed?refresh=1 calls upserted the app's own news_feed_cache and news_items cache entries, which is normal app behaviour. No user or seed data was changed. No POST rebuild/refresh endpoints were called.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "WARNING: I accidentally created /app/backend/tests/test_iter89_perf_health.py and then moved it to /app/test_reports. Uvicorn --reload saw both changes and restarted the preview backend twice at ~05:03:5x-05:04:07 UTC. Code was unchanged, but the boot DateTriggers were re-armed relative to 05:04:07 (sitemap ~05:05, matrix ~05:24). Never write files under /app/backend during these checks. Run the functional check with: python3 /app/test_reports/iter89_gdelt_sanctions_check.py (takes ~25s). Run the health check with: cd /app/test_reports && python3 -m pytest test_iter89_perf_health.py -c /dev/null -p no:cacheprovider. Real GDELT returns 429 for this IP.",
+  "rca of the issue": "_fetch_gdelt queued-waiter leak: the `time.monotonic() < _GDELT_COOLDOWN_UNTIL` check happens before `async with _GDELT_LOCK`. Waiters queued behind the request that gets the 429 have already passed that check, so after the lock is released each one sleeps 5.2s and sends another HTTP request to GDELT. Repro: /tmp/edge89.py, or the edge test in iter89_gdelt_sanctions_check.py (3 calls run together with a 429 fake that yields to the loop: 3 HTTP calls fired). Mitigation: check the cooldown again just after taking the lock."
+}
