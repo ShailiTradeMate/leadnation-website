@@ -616,7 +616,7 @@ async def rebuild_matrix(product: str = None, region: str = None, if_stale: bool
     started = datetime.now(timezone.utc)
     prev = await db.seo_matrix_cache.find_one({"_id": cache_id})
     prev_rows = [r for r in (prev or {}).get("rows", []) if r.get("indexable")]
-    sem = asyncio.Semaphore(8)
+    sem = asyncio.Semaphore(3)  # gentle on a half-core pod: this is a background job, not a request
     done: list = []
 
     async def flush(final: bool):

@@ -13,6 +13,7 @@ Public pages only ever show ongoing + upcoming events.
 """
 import json
 import logging
+import random
 from datetime import datetime, timezone, timedelta, date
 from typing import Any, Dict, List
 
@@ -487,7 +488,7 @@ def start_expo_engine():
     _sched = AsyncIOScheduler(timezone="UTC")
     _sched.add_job(run_engine, CronTrigger(hour=1, minute=30), id="expo-daily",
                    replace_existing=True, misfire_grace_time=3600)
-    _sched.add_job(refresh_catalogue, DateTrigger(run_date=_now() + timedelta(seconds=20)),
+    _sched.add_job(refresh_catalogue, DateTrigger(run_date=_now() + timedelta(minutes=9, seconds=random.randint(0, 90))),
                    id="expo-warmup", replace_existing=True)
     _sched.start()
     logging.info("Expo & Events engine scheduled (daily 01:30 UTC).")

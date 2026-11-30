@@ -6,6 +6,7 @@ new country / product / corridor / industry / HSN / blog / academy page is picke
 up automatically on the next crawl — no manual sitemap edits."""
 import asyncio
 import logging
+import random
 from datetime import datetime, timezone
 
 import httpx
@@ -399,11 +400,12 @@ async def _boot_sweep():
 _seo_sched = None
 
 
-async def _warm_matrix_cache():
-    """Keep the product x country matrix cache fresh so region hubs never build on a user request."""
+async def _warm_matrix_cache(daily: bool = False):
+    """Keep the product x country matrix cache fresh so region hubs never build on a user request.
+    The 02:30 UTC run always rebuilds; boot runs only when the cache is stale."""
     try:
         import seo_pages
-        out = await seo_pages.rebuild_matrix(if_stale=True)
+        out = await seo_pages.rebuild_matrix(if_stale=not daily)
         logger.info("SEO matrix cache warmed: %s", out)
         if out.get("ok") and not out.get("skipped"):
             await refresh_sitemap_cache("matrix-rebuilt")
@@ -457,10 +459,16 @@ def start_seo_scheduler():
     from apscheduler.triggers.date import DateTrigger
     from datetime import timedelta
     _seo_sched = AsyncIOScheduler(timezone="UTC")
-    _seo_sched.add_job(_warm_matrix_cache, CronTrigger(hour=2, minute=30),
+
+    def boot_at(minutes):
+        # Staggered + jittered so a restart (or two replicas booting together) never fires
+        # every warm job at once on a half-core pod.
+        return DateTrigger(run_date=datetime.now(timezone.utc)
+                           + timedelta(minutes=minutes, seconds=random.randint(0, 90)))
+
+    _seo_sched.add_job(_warm_matrix_cache, CronTrigger(hour=2, minute=30), kwargs={"daily": True},
                        id="seo-matrix-warm", replace_existing=True)
-    _seo_sched.add_job(_warm_matrix_cache,
-                       DateTrigger(run_date=datetime.now(timezone.utc) + timedelta(minutes=5)),
+    _seo_sched.add_job(_warm_matrix_cache, boot_at(20),
                        id="seo-matrix-warm-boot", replace_existing=True)
     _seo_sched.add_job(weekly_full_sweep, CronTrigger(day_of_week="mon", hour=1, minute=10),
                        id="indexnow-weekly", replace_existing=True)
@@ -469,22 +477,22 @@ def start_seo_scheduler():
     _seo_sched.add_job(_warm_page_cache, CronTrigger(hour="*/6", minute=10),
                        id="seo-page-warm", replace_existing=True)
     _seo_sched.add_job(_warm_page_cache,
-                       DateTrigger(run_date=datetime.now(timezone.utc) + timedelta(minutes=8)),
+                       boot_at(16),
                        id="seo-page-warm-boot", replace_existing=True)
     # Edge snapshots live ~60 min; re-render the ~35 key static pages every 45 min so an AI
     # assistant or Googlebot never triggers (and possibly times out on) a cold render.
     _seo_sched.add_job(_warm_prerender, CronTrigger(minute="5,50"),
                        id="seo-prerender-warm", replace_existing=True)
     _seo_sched.add_job(_warm_prerender,
-                       DateTrigger(run_date=datetime.now(timezone.utc) + timedelta(minutes=2)),
+                       boot_at(6),
                        id="seo-prerender-warm-boot", replace_existing=True)
     _seo_sched.add_job(_boot_sweep,
-                       DateTrigger(run_date=datetime.now(timezone.utc) + timedelta(minutes=3)),
+                       boot_at(3),
                        id="indexnow-boot", replace_existing=True)
     _seo_sched.add_job(_refresh_sitemap_job, CronTrigger(hour="*/6", minute=20),
                        id="sitemap-refresh", replace_existing=True)
     _seo_sched.add_job(_refresh_sitemap_job,
-                       DateTrigger(run_date=datetime.now(timezone.utc) + timedelta(minutes=1)),
+                       boot_at(1),
                        id="sitemap-refresh-boot", replace_existing=True)
     _seo_sched.start()
     logger.info("IndexNow sweep scheduler started (weekly + boot warm-up)")

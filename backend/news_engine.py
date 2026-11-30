@@ -20,6 +20,7 @@ import html
 import uuid
 import hashlib
 import logging
+import random
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
 
@@ -298,17 +299,38 @@ GDELT_TOPIC_Q = {
 }
 
 
+_GDELT_LOCK = None
+_GDELT_LAST = 0.0
+_GDELT_COOLDOWN_UNTIL = 0.0
+
+
 async def _fetch_gdelt(topic: str, country_name: str, search: str, limit: int) -> List[Dict[str, Any]]:
     # GDELT's query parser rejects long OR chains — use one focused term per topic.
+    global _GDELT_LOCK, _GDELT_LAST, _GDELT_COOLDOWN_UNTIL
+    import asyncio
+    import time
+    if time.monotonic() < _GDELT_COOLDOWN_UNTIL:
+        return []  # rate-limited recently — Google News / NewsData cover the feed meanwhile
     q = (search.strip()[:60] if search else GDELT_TOPIC_Q.get(topic or "all", "\"international trade\""))
     if country_name and country_name != "Global":
         q = f"{q} \"{country_name}\""
     params = {"query": f"{q} sourcelang:english", "mode": "ArtList", "format": "json",
               "maxrecords": str(min(max(limit, 20), 50)), "sort": "DateDesc", "timespan": "7d"}
+    if _GDELT_LOCK is None:
+        _GDELT_LOCK = asyncio.Lock()
     try:
-        async with httpx.AsyncClient(timeout=15) as c:
-            r = await c.get(GDELT_URL, params=params,
-                            headers={"User-Agent": "VametraAI-NewsEngine/1.0"})
+        # GDELT allows one request per 5s per IP — serialise and space calls instead of bursting
+        # and getting every one of them rejected.
+        async with _GDELT_LOCK:
+            wait = 5.2 - (time.monotonic() - _GDELT_LAST)
+            if wait > 0:
+                await asyncio.sleep(wait)
+            async with httpx.AsyncClient(timeout=15) as c:
+                r = await c.get(GDELT_URL, params=params,
+                                headers={"User-Agent": "VametraAI-NewsEngine/1.0"})
+            _GDELT_LAST = time.monotonic()
+            if r.status_code == 429:
+                _GDELT_COOLDOWN_UNTIL = time.monotonic() + 600  # back off 10 min, don't hammer
         if r.status_code != 200 or not r.text.lstrip().startswith("{"):
             logging.info("GDELT skipped: %s", r.text[:120])
             return []
@@ -641,7 +663,7 @@ _sched = None
 
 
 def start_news_refresh():
-    """Daily live-news refresh at 00:20 UTC + a warm-up 60s after boot."""
+    """Daily live-news refresh at 00:20 UTC + a warm-up ~12 min after boot (staggered)."""
     global _sched
     if _sched:
         return
@@ -651,7 +673,7 @@ def start_news_refresh():
     _sched = AsyncIOScheduler(timezone="UTC")
     _sched.add_job(refresh_news, CronTrigger(hour=0, minute=20), id="news-daily",
                    replace_existing=True, misfire_grace_time=3600)
-    _sched.add_job(refresh_news, DateTrigger(run_date=_now() + timedelta(seconds=60)),
+    _sched.add_job(refresh_news, DateTrigger(run_date=_now() + timedelta(minutes=12, seconds=random.randint(0, 90))),
                    id="news-warmup", replace_existing=True)
     _sched.start()
     logging.info("Trade News daily refresh scheduled (00:20 UTC).")

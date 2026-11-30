@@ -159,6 +159,16 @@ async def load_sanctions(force: bool = False):
     if _CSL_CACHE is not None and not force and _CSL_AT and (_now() - _CSL_AT).total_seconds() < 72000:
         return _CSL_CACHE
     names = set()
+    if not force:
+        # Reuse the list persisted by the last download (any replica) instead of re-downloading and
+        # re-parsing the multi-MB CSL JSON on every boot.
+        try:
+            doc = await db.vbie_sanctions_cache.find_one({"_id": "csl"})
+            if doc and (_now() - datetime.fromisoformat(doc["at"])).total_seconds() < 72000:
+                _CSL_CACHE, _CSL_AT = set(doc["names"]), _now()
+                return _CSL_CACHE
+        except Exception as exc:
+            logger.info("VBIE sanctions cache read skipped: %s", exc)
     try:
         async with httpx.AsyncClient(timeout=120, headers=UA) as cx:
             r = await cx.get(CSL_URL)
@@ -170,6 +180,8 @@ async def load_sanctions(force: bool = False):
                 if n:
                     names.add(n)
         _CSL_CACHE, _CSL_AT = names, _now()
+        await db.vbie_sanctions_cache.replace_one(
+            {"_id": "csl"}, {"_id": "csl", "names": sorted(names), "at": _iso(_now())}, upsert=True)
         await db.vbie_sanctions_meta.update_one(
             {"_id": "csl"},
             {"$set": {"count": len(names), "refreshed_at": _iso(_now()), "source": "trade.gov CSL"}},
