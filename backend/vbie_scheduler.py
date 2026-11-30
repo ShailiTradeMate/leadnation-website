@@ -159,12 +159,7 @@ async def _fire_failure_alert(job: dict, error: str):
 async def _run_job(job: dict):
     name = job["_id"]
     now = _now()
-    # Single-runner lock: only proceed if we flip running False→True atomically.
-    lock = await db.vbie_jobs.update_one(
-        {"_id": name, "running": {"$ne": True}},
-        {"$set": {"running": True, "running_since": _iso(now)}})
-    if not lock.modified_count:
-        return
+    # The lock (running False→True) is taken by tick(); here we only run and record.
     due = job.get("next_due_at")
     catchup = bool(due and _iso(now) > str(due) and (now - datetime.fromisoformat(due)).total_seconds() > 3600)
     run_id = uuid.uuid4().hex
@@ -213,21 +208,46 @@ async def _run_job(job: dict):
 _running = False
 
 
+_inflight: set = set()
+STALE_LOCK_SECONDS = 3 * 3600
+
+
 async def tick():
     now = _now()
     await db.vbie_engine_health.update_one(
         {"_id": "health"},
         {"$set": {"last_tick_at": _iso(now)}, "$inc": {"ticks": 1}}, upsert=True)
+    # Reclaim locks of jobs that died mid-run (another replica / killed pod) — else they block forever.
+    stale = _iso(now - timedelta(seconds=STALE_LOCK_SECONDS))
+    await db.vbie_jobs.update_many(
+        {"running": True, "running_since": {"$lt": stale}, "_id": {"$nin": list(_inflight)}},
+        {"$set": {"running": False, "last_status": "reclaimed"}})
+    if len(_inflight) >= MAX_CONCURRENT:
+        return
     due = await db.vbie_jobs.find(
         {"enabled": True, "running": {"$ne": True}, "next_due_at": {"$lte": _iso(now)}}
     ).sort("next_due_at", 1).to_list(50)
-    ran = 0
     for job in due:
-        if ran >= MAX_CONCURRENT:
+        if len(_inflight) >= MAX_CONCURRENT:
             break
-        # Reclaim stuck locks (crash mid-run > 2h ago).
+        if job["_id"] in _inflight:
+            continue
+        # Jobs run as background tasks so the heartbeat keeps ticking during an hour-long cycle,
+        # and a job whose lock we fail to take does not consume the concurrency slot.
+        lock = await db.vbie_jobs.update_one(
+            {"_id": job["_id"], "running": {"$ne": True}},
+            {"$set": {"running": True, "running_since": _iso(now)}})
+        if not lock.modified_count:
+            continue
+        _inflight.add(job["_id"])
+        asyncio.create_task(_run_locked(job))
+
+
+async def _run_locked(job: dict):
+    try:
         await _run_job(job)
-        ran += 1
+    finally:
+        _inflight.discard(job["_id"])
 
 
 async def _loop():
@@ -235,9 +255,11 @@ async def _loop():
     _running = True
     await db.vbie_engine_health.update_one(
         {"_id": "health"}, {"$set": {"boot_at": _iso(_now()), "status": "up"}}, upsert=True)
-    # Reclaim any locks left 'running' by a previous crashed process.
+    # Reclaim any locks left 'running' by a previous crashed process, and push those jobs back
+    # 30 min so a cycle that keeps getting killed mid-run cannot starve every other job.
     await db.vbie_jobs.update_many(
-        {"running": True}, {"$set": {"running": False, "last_status": "reclaimed"}})
+        {"running": True}, {"$set": {"running": False, "last_status": "reclaimed",
+                                     "next_due_at": _iso(_now() + timedelta(minutes=30))}})
     logger.info("VBIE production recurring engine loop started (tick=%ds)", TICK_SECONDS)
     while _running:
         try:
