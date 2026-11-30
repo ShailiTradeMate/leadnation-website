@@ -1,0 +1,31 @@
+{
+  "summary": "Backend-only verification (PREVIEW) of the VBIE recurring-scheduler starvation fix. 28/28 checks passed: health is healthy with 8/8 jobs enabled, the ticks counter keeps rising (+3 over 65s at a 30s tick), no stale running locks, no orphaned 'running' history rows, and all 148 aborted rows say 'redeploy/restart'. Schedule-to-cron sync works for daily, weekly and monthly. The PUT to daily 03:15 changed daily_brain.cron and set next_due_at to 2026-12-01T03:15Z, and it was restored to 03:00. Revoking cz_ares paused its queued job (enabled false, disabled_by_legal) and the job did not run. After restoring, it was approved and enabled again; it ran once at 06:00 (success) and is next due 2026-12-01T06:00Z. Regression endpoints all return 200. The backend logs confirm the reclaim works for real: weekly_full was killed by a reload at 05:44, its lock was reclaimed at 05:54 and it was pushed to 06:24. One new HIGH issue: PUT /schedule starts a second, older scheduler.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "PUT /api/buyers/admin/schedule", "issue": "put_schedule calls vbie_engine.reload_scheduler(), which runs _boot_schedule() and starts the old in-memory APScheduler (run_full_cycle weekly, run_incremental daily, run_bulk_monthly monthly). At boot only vbie_scheduler.start() runs, not vbie_engine.start_scheduler(). So this old scheduler only exists after an admin saves the schedule, and then it runs alongside the persistent vbie_jobs store. That gives duplicate heavy cycles that skip the Mongo lock and the MAX_CONCURRENT=1 slot. Confirmed in logs at 05:58:39 ('Added job run_full_cycle / run_incremental / run_bulk_monthly ... Scheduler started'). It is live in PREVIEW right now because my PUT test triggered it: run_incremental fires 2026-12-01 03:00, and run_bulk_monthly fires 2026-12-01 04:00 at the same moment as the monthly_bulk job.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "vbie_scheduler.tick()", "issue": "tick() returns early while a job holds the slot (len(_inflight) >= MAX_CONCURRENT), before the legal re-check. During an hour-long weekly_full, a revoked source is not marked disabled_by_legal until the slot frees. It still does not crawl, so this only affects how quickly the console shows the pause."},
+      {"endpoint": "vbie_scheduler.ensure_jobs()", "issue": "The source-job sync uses the static is_source_approved() and not the DB legal override (E.can_run). Revocation is still enforced at tick time, so this is cosmetic. It also never re-enables a source after it is approved again; the admin has to use the toggle (as tested)."},
+      {"endpoint": "vbie_scheduler.ensure_jobs()", "issue": "If the cron changes while a job is running, the change is skipped and never re-applied until the next PUT or restart. _run_job then advances next_due_at with the old cron that was captured in the job dict."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/test_reports/test_iter91_scheduler.py"],
+  "action_items": [
+    "HIGH: Remove vbie_engine.reload_scheduler() from put_schedule (or make _boot_schedule a no-op) so the persistent vbie_jobs store is the only scheduler. Then restart the PREVIEW backend before 2026-12-01 03:00 UTC to kill the old APScheduler started at 05:58:39 by this test run.",
+    "Optional: run the legal re-check for due source jobs before the early return when the slot is full.",
+    "Optional: in ensure_jobs, use E.can_run(sid) instead of is_source_approved(sid)."
+  ],
+  "critical_code_review_comments": [
+    "Verified: _tasks set + add_done_callback(_tasks.discard); heartbeat update_many over _inflight each tick; _reclaim_dead_locks excludes _inflight and checks running_heartbeat (or running_since when there is no heartbeat) < now-10min, sets the job +30 min and marks its history rows aborted; _loop boot calls _reclaim_dead_locks and aborts orphaned history rows only for jobs that are not locked; ensure_jobs uses E.get_schedule(); put_schedule calls vbie_scheduler.ensure_jobs().",
+    "reload_scheduler in put_schedule starts a second, duplicate scheduler (see the critical issue)."
+  ],
+  "updated_files": ["/app/test_reports/test_iter91_scheduler.py (new; no app files edited)"],
+  "success_rate": {"backend": "100% (28/28 functional checks); 1 HIGH code-review/runtime issue", "frontend": "not tested (backend only)"},
+  "seed_data_creation": "None. Temporary changes, all restored: schedule.daily set to 03:15 and back to 03:00; cz_ares revoked, then approved and toggled enabled.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Final state at 06:01 UTC 2026-11-30: health healthy, 8/8 jobs enabled, cz_ares approved+enabled (last_status success, next due 2026-12-01T06:00Z), daily schedule 03:00, weekly_full due 06:24 UTC as a catch-up (last_status reclaimed). Run with STEP=health|schedule|legal|regression|all python3 /app/test_reports/test_iter91_scheduler.py. The legal step always restores cz_ares in a finally block.",
+  "rca of the issue": "Duplicate scheduler: vbie_admin.put_schedule -> vbie_engine.reload_scheduler -> _boot_schedule creates an AsyncIOScheduler with 3 cron jobs that call the engine functions directly, bypassing vbie_jobs locking. Reproduce: PUT /api/buyers/admin/schedule with any body, then grep backend.err.log for 'Added job \"run_full_cycle\"'. Fix: drop the reload_scheduler call; ensure_jobs already syncs the cron."
+}

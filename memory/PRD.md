@@ -245,3 +245,7 @@ Owner approved proceeding with a site-wide mobile dropdown repair, comprehensive
 - UI: pencil button per row (`subadmin-edit-<id>`) opens `SubAdminEditModal.jsx` (name, login email, new password, CA/Associate, Active/Inactive, Save; "Delete account" → inline confirm `subadmin-delete-yes`). Verified via curl + screenshot; preview-DB leftover QA sub-admins removed.
 
 > 31 Oct 2026 — see CHANGELOG.md for the sitemap 165-vs-975 RCA, the UN Comtrade keyed fallback, the sitemap section timeouts and the new /api/trade-intel/egress-check diagnostic. Egress later proved fine; the real cause (inline cold matrix rebuild + duty cache wiped on every boot) was fixed 31 Oct late — see CHANGELOG. Verified in production 5 Nov 2026 (975 URLs, all sources 200, pages <0.5s). Remaining: GSC indexing to recover over the coming crawls; set ADMIN_TOKEN secret in prod.
+
+
+## Status 30 Nov 2026
+All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rewritten for lock-safety (heartbeat reclaim, background jobs, legal revocation honoured, schedule sync). Performance-alert mitigations (GDELT throttle, staggered boot jobs, CSL cache) ready to publish. See CHANGELOG.md.

@@ -462,6 +462,8 @@ _scheduler = None
 
 
 async def _boot_schedule():
+    """Legacy in-process APScheduler. Superseded by vbie_scheduler (persistent, locked, multi-pod
+    safe job store) — kept only for manual use; never started from the app or the console."""
     global _scheduler
     from apscheduler.schedulers.asyncio import AsyncIOScheduler
     from apscheduler.triggers.cron import CronTrigger
@@ -490,4 +492,6 @@ def start_scheduler():
 
 
 async def reload_scheduler():
-    await _boot_schedule()
+    """Cadence lives in Mongo; the persistent job store (vbie_scheduler.ensure_jobs) re-reads it.
+    Starting the legacy APScheduler here would run every cycle a second time, unlocked."""
+    return await get_schedule()
