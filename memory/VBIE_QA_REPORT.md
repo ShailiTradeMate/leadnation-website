@@ -1,7 +1,7 @@
 # VBIE Data Quality & Compliance Report
 
-Generated: 2026-09-12T20:14:13.585264+00:00
-Total buyers: **24545**
+Generated: 2026-11-30T05:22:47.604823+00:00
+Total buyers: **32481**
 Overall: **✅ PASS**
 
 ## Checks
@@ -17,67 +17,66 @@ Overall: **✅ PASS**
 
 ## Distribution by country
 
-- Germany: 4480
-- France: 3397
-- Poland: 2904
-- Spain: 1710
-- Czechia: 1415
-- Romania: 1299
-- Italy: 1061
-- United Kingdom: 907
-- Netherlands: 694
-- Norway: 674
-- Portugal: 607
-- Belgium: 573
-- Sweden: 558
-- Ireland: 517
-- Switzerland: 481
-- Hungary: 387
-- Croatia: 371
-- Slovakia: 361
-- Austria: 356
-- Slovenia: 354
-- Finland: 339
-- Latvia: 276
-- Denmark: 262
-- Lithuania: 235
-- Estonia: 122
-- Luxembourg: 92
-- Malta: 48
-- Bulgaria: 23
-- Greece: 17
-- Iceland: 14
-- Cyprus: 11
+- Germany: 5999
+- France: 4780
+- Poland: 3738
+- Spain: 2276
+- Czechia: 1709
+- Romania: 1614
+- Italy: 1560
+- Netherlands: 917
+- United Kingdom: 909
+- Portugal: 857
+- Norway: 834
+- Belgium: 803
+- Switzerland: 722
+- Ireland: 707
+- Sweden: 704
+- Hungary: 526
+- Austria: 497
+- Slovenia: 485
+- Croatia: 477
+- Finland: 473
+- Slovakia: 441
+- Denmark: 380
+- Latvia: 328
+- Lithuania: 291
+- Luxembourg: 150
+- Estonia: 149
+- Malta: 58
+- Bulgaria: 31
+- Greece: 25
+- Iceland: 23
+- Cyprus: 18
 
 ## Distribution by sector
 
-- IT & Electronics: 2567
-- Construction Works: 2529
-- Automotive & Transport: 2277
-- Energy & Fuels: 2146
-- Agri & Foods: 1999
+- Construction Works: 4011
+- IT & Electronics: 3410
+- Automotive & Transport: 3397
+- Energy & Fuels: 3151
+- Agri & Foods: 2659
+- Pharma & Medical: 1528
 - Import & Distribution: 1497
-- Pharma & Medical: 1177
-- Electrical Equipment: 1131
-- IT & Software: 1066
-- Home & Furnishings: 993
-- Construction & Metals: 865
-- Industrial Machinery: 841
-- Instruments & Lab: 821
-- Textiles & Apparel: 807
-- Print & Paper: 786
-- Chemicals: 630
-- Agri & Machinery: 630
-- Sports & Musical: 521
-- Minerals & Metals: 498
-- Mining & Construction: 390
-- Leather & Footwear: 373
-- QA Sector: 1
+- IT & Software: 1464
+- Electrical Equipment: 1445
+- Home & Furnishings: 1417
+- Construction & Metals: 1093
+- Industrial Machinery: 1072
+- Instruments & Lab: 1052
+- Print & Paper: 1007
+- Textiles & Apparel: 892
+- Agri & Machinery: 714
+- Chemicals: 680
+- Minerals & Metals: 589
+- Sports & Musical: 570
+- Leather & Footwear: 417
+- Mining & Construction: 416
 
 ## Evidence by source
 
-- EU Tenders Electronic Daily (TED) (gov): 23063 evidence citations
-- GLEIF Global LEI Index (gov): 1878 evidence citations
+- EU Tenders Electronic Daily (TED) (gov): 30990 evidence citations
+- GLEIF Global LEI Index (gov): 2186 evidence citations
 - UK Companies House (gov): 900 evidence citations
 - ARES Business Register (Czechia) (gov): 299 evidence citations
 - Brønnøysund Register Centre (Norway) (gov): 298 evidence citations

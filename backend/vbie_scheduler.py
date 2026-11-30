@@ -76,10 +76,19 @@ def _next_interval(seconds: int, after: datetime = None) -> str:
 
 async def ensure_jobs():
     """Idempotently seed the persistent job store. Existing jobs keep their state."""
+    cfg = await E.get_schedule()
+    cron_from_schedule = {
+        "weekly_full": cfg.get("weekly"), "daily_brain": cfg.get("daily"), "monthly_bulk": cfg.get("monthly")}
     for j in SCHEDULED_JOBS:
+        want = cron_from_schedule.get(j["_id"]) or j["cron"]
         existing = await db.vbie_jobs.find_one({"_id": j["_id"]})
         if existing:
+            if existing.get("cron") != want and not existing.get("running"):
+                # Console schedule changed — the persistent job must follow it, else the UI lies.
+                await db.vbie_jobs.update_one({"_id": j["_id"]}, {"$set": {
+                    "cron": want, "next_due_at": _next_cron(want)}})
             continue
+        j = {**j, "cron": want}
         doc = {**j, "enabled": True, "running": False, "attempts": 0,
                "max_retries": DEFAULT_MAX_RETRIES, "last_status": None, "last_run_at": None,
                "last_result": None, "last_error": None,
@@ -209,7 +218,30 @@ _running = False
 
 
 _inflight: set = set()
-STALE_LOCK_SECONDS = 3 * 3600
+_tasks: set = set()
+HEARTBEAT_STALE_SECONDS = 10 * 60   # a running job without a heartbeat for 10 min is dead
+
+
+async def _reclaim_dead_locks():
+    """Jobs whose owner pod stopped heart-beating (crash, redeploy, OOM) get their lock freed and
+    are pushed back 30 min so one repeatedly-killed cycle cannot starve the others. Multi-pod safe:
+    a job this pod is running is never touched, and other pods keep their lock alive via heartbeat."""
+    now = _now()
+    cutoff = _iso(now - timedelta(seconds=HEARTBEAT_STALE_SECONDS))
+    dead = await db.vbie_jobs.find(
+        {"running": True, "_id": {"$nin": list(_inflight)},
+         "$or": [{"running_heartbeat": {"$lt": cutoff}},
+                 {"running_heartbeat": {"$exists": False}, "running_since": {"$lt": cutoff}}]},
+        {"_id": 1}).to_list(50)
+    for j in dead:
+        await db.vbie_jobs.update_one({"_id": j["_id"]}, {"$set": {
+            "running": False, "last_status": "reclaimed",
+            "next_due_at": _iso(now + timedelta(minutes=30))}})
+        await db.vbie_job_history.update_many(
+            {"job": j["_id"], "status": "running"},
+            {"$set": {"status": "aborted", "finished_at": _iso(now),
+                      "error": "process stopped mid-run (redeploy/restart); lock reclaimed"}})
+        logger.warning("VBIE reclaimed dead lock on %s", j["_id"])
 
 
 async def tick():
@@ -217,11 +249,10 @@ async def tick():
     await db.vbie_engine_health.update_one(
         {"_id": "health"},
         {"$set": {"last_tick_at": _iso(now)}, "$inc": {"ticks": 1}}, upsert=True)
-    # Reclaim locks of jobs that died mid-run (another replica / killed pod) — else they block forever.
-    stale = _iso(now - timedelta(seconds=STALE_LOCK_SECONDS))
-    await db.vbie_jobs.update_many(
-        {"running": True, "running_since": {"$lt": stale}, "_id": {"$nin": list(_inflight)}},
-        {"$set": {"running": False, "last_status": "reclaimed"}})
+    if _inflight:
+        await db.vbie_jobs.update_many({"_id": {"$in": list(_inflight)}},
+                                       {"$set": {"running_heartbeat": _iso(now)}})
+    await _reclaim_dead_locks()
     if len(_inflight) >= MAX_CONCURRENT:
         return
     due = await db.vbie_jobs.find(
@@ -232,15 +263,23 @@ async def tick():
             break
         if job["_id"] in _inflight:
             continue
+        if job.get("kind") == "source_discovery" and not await E.can_run(job["source_id"]):
+            # Admin revoked / disabled this source in the console — honour it, don't crawl.
+            await db.vbie_jobs.update_one({"_id": job["_id"]}, {"$set": {
+                "enabled": False, "last_status": "disabled_by_legal"}})
+            logger.info("VBIE source %s disabled by legal status — job paused", job["source_id"])
+            continue
         # Jobs run as background tasks so the heartbeat keeps ticking during an hour-long cycle,
         # and a job whose lock we fail to take does not consume the concurrency slot.
         lock = await db.vbie_jobs.update_one(
             {"_id": job["_id"], "running": {"$ne": True}},
-            {"$set": {"running": True, "running_since": _iso(now)}})
+            {"$set": {"running": True, "running_since": _iso(now), "running_heartbeat": _iso(now)}})
         if not lock.modified_count:
             continue
         _inflight.add(job["_id"])
-        asyncio.create_task(_run_locked(job))
+        t = asyncio.create_task(_run_locked(job))
+        _tasks.add(t)
+        t.add_done_callback(_tasks.discard)
 
 
 async def _run_locked(job: dict):
@@ -255,11 +294,15 @@ async def _loop():
     _running = True
     await db.vbie_engine_health.update_one(
         {"_id": "health"}, {"$set": {"boot_at": _iso(_now()), "status": "up"}}, upsert=True)
-    # Reclaim any locks left 'running' by a previous crashed process, and push those jobs back
-    # 30 min so a cycle that keeps getting killed mid-run cannot starve every other job.
-    await db.vbie_jobs.update_many(
-        {"running": True}, {"$set": {"running": False, "last_status": "reclaimed",
-                                     "next_due_at": _iso(_now() + timedelta(minutes=30))}})
+    # Locks left by a killed process are released by the heartbeat-based reclaim in tick()
+    # (10 min without heartbeat) — a blanket reset here would break a sibling pod mid-run.
+    await _reclaim_dead_locks()
+    # History rows left at "running" by killed processes (their job is no longer locked) → aborted.
+    live = [j["_id"] async for j in db.vbie_jobs.find({"running": True}, {"_id": 1})]
+    await db.vbie_job_history.update_many(
+        {"status": "running", "job": {"$nin": live}},
+        {"$set": {"status": "aborted", "finished_at": _iso(_now()),
+                  "error": "process stopped mid-run (redeploy/restart)"}})
     logger.info("VBIE production recurring engine loop started (tick=%ds)", TICK_SECONDS)
     while _running:
         try:

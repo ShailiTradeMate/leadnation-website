@@ -651,6 +651,8 @@ async def put_schedule(patch: dict = Body(...), _: dict = Depends(require_admin)
     cfg = await vbie_engine.set_schedule(patch)
     try:
         await vbie_engine.reload_scheduler()
+        import vbie_scheduler
+        await vbie_scheduler.ensure_jobs()  # persistent job store follows the new cadence
     except Exception as exc:
         logger.warning("Scheduler reload failed: %s", exc)
     return {"ok": True, "schedule": cfg}
