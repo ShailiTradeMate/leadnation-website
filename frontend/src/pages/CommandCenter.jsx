@@ -477,7 +477,7 @@ function Costing({ P, cur }) {
     <>
       <Card title="Trade lane" icon={Stack} testid="cc-costing-lane">
         <div className="grid sm:grid-cols-3 gap-3">
-          <Lbl t="Quantity"><input data-testid="cc-qty" type="number" className={inputCls} value={cur.quantity} onChange={(e) => P.update({ quantity: e.target.value })} /></Lbl>
+          <Lbl t="Quantity" info="How many units you are selling in this shipment. All totals (FOB, CIF, profit) are your per-unit costs multiplied by this number."><input data-testid="cc-qty" type="number" className={inputCls} value={cur.quantity} onChange={(e) => P.update({ quantity: e.target.value })} /></Lbl>
           <Lbl t={<span className="inline-flex items-center gap-1">Unit of measure <InfoTip text="Choose the trade unit your prices are quoted in (e.g. per Metric Ton, per KG, per Container). All costing is calculated per this unit." /></span>}>
             <ResponsiveSelect data-testid="cc-unit" className={inputCls} value={cur.unit} onChange={(e) => P.update({ unit: e.target.value }, `Unit → ${e.target.value}`)}>{UNITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ResponsiveSelect>
           </Lbl>
@@ -489,9 +489,9 @@ function Costing({ P, cur }) {
               <option value="">— Select port —</option>{ports.map((p) => <option key={p} value={p}>{p}</option>)}
             </ResponsiveSelect>
           </Lbl>
-          <Lbl t="Margin %"><input data-testid="cc-margin" type="number" className={inputCls} value={cur.marginPct} onChange={(e) => P.update({ marginPct: e.target.value })} /></Lbl>
-          <Lbl t="Your currency"><ResponsiveSelect data-testid="cc-txn-cur" className={inputCls} value={cur.transactionCurrency} onChange={(e) => P.update({ transactionCurrency: e.target.value })}>{CUR.map((c) => <option key={c}>{c}</option>)}</ResponsiveSelect></Lbl>
-          <Lbl t="Global currency"><ResponsiveSelect data-testid="cc-global-cur" className={inputCls} value={cur.globalCurrency} onChange={(e) => P.update({ globalCurrency: e.target.value })}>{CUR.map((c) => <option key={c}>{c}</option>)}</ResponsiveSelect></Lbl>
+          <Lbl t="Margin %" info="The profit you want to add on top of your cost, as a percentage. Example: 10 means your selling price is cost plus 10%."><input data-testid="cc-margin" type="number" className={inputCls} value={cur.marginPct} onChange={(e) => P.update({ marginPct: e.target.value })} /></Lbl>
+          <Lbl t="Your currency" info="The currency you type your costs in and quote the buyer in. Most exporters quote in USD."><ResponsiveSelect data-testid="cc-txn-cur" className={inputCls} value={cur.transactionCurrency} onChange={(e) => P.update({ transactionCurrency: e.target.value })}>{CUR.map((c) => <option key={c}>{c}</option>)}</ResponsiveSelect></Lbl>
+          <Lbl t="Global currency" info="A second currency to compare against, for example EUR. We convert your FOB, CIF and selling price into it at the live rate."><ResponsiveSelect data-testid="cc-global-cur" className={inputCls} value={cur.globalCurrency} onChange={(e) => P.update({ globalCurrency: e.target.value })}>{CUR.map((c) => <option key={c}>{c}</option>)}</ResponsiveSelect></Lbl>
         </div>
         <div className="mt-2 text-[11px] text-slate-400 inline-flex items-center gap-1"><Info size={12} className="text-cyan-300" /> {INCOTERM_INFO[cur.incoterm]}</div>
       </Card>
@@ -992,21 +992,26 @@ function BrainModule({ cur, P }) {
 function Settings({ P, cur }) {
   const a = cur.assumptions || {};
   const setA = (k, v) => P.update({ assumptions: { ...a, [k]: v } });
-  const ASSUME = [["insurancePct", "Insurance %"], ["commissionPct", "Commission %"], ["interestPct", "Interest %"], ["containerCost", "Container cost"]];
+  const ASSUME = [
+    ["insurancePct", "Insurance %", "Cargo insurance as a percentage of the shipment value. Usually 0.1 to 0.5. Used when you simulate different scenarios."],
+    ["commissionPct", "Commission %", "Commission you pay an agent or broker on this deal, as a percentage of the selling price. Leave 0 if none."],
+    ["interestPct", "Interest %", "Yearly interest on the money locked in this order until the buyer pays (bank loan or packing credit rate). Leave 0 if you use your own funds."],
+    ["containerCost", "Container cost", "Freight cost for one full container on this route, in your currency. Used to estimate freight when you simulate other quantities."],
+  ];
   return (
     <>
       <Card title="Project details" icon={Gear} testid="cc-settings">
         <div className="grid sm:grid-cols-2 gap-3">
-          <Lbl t="Title"><input data-testid="cc-set-title" className={inputCls} value={cur.title} onChange={(e) => P.update({ title: e.target.value })} /></Lbl>
-          <Lbl t="Buyer"><input data-testid="cc-set-buyer" className={inputCls} value={cur.buyer || ""} onChange={(e) => P.update({ buyer: e.target.value })} placeholder="Buyer / importer name" /></Lbl>
-          <Lbl t="Supplier"><input className={inputCls} value={cur.supplier || ""} onChange={(e) => P.update({ supplier: e.target.value })} placeholder="Supplier name" /></Lbl>
-          <Lbl t="Payment method"><ResponsiveSelect data-testid="cc-set-payment" className={inputCls} value={cur.paymentMethod || ""} onChange={(e) => P.update({ paymentMethod: e.target.value })}><option value="">—</option>{["Advance", "LC (Letter of Credit)", "DA", "DP", "CAD", "Open Account"].map((x) => <option key={x}>{x}</option>)}</ResponsiveSelect></Lbl>
+          <Lbl t="Title" info="A short name so you can find this deal later. Example: Basmati rice, India to UAE. Only you see it."><input data-testid="cc-set-title" className={inputCls} value={cur.title} onChange={(e) => P.update({ title: e.target.value })} /></Lbl>
+          <Lbl t="Buyer" info="The importer or company you are quoting. It is used as the buyer name on your quotation and invoices."><input data-testid="cc-set-buyer" className={inputCls} value={cur.buyer || ""} onChange={(e) => P.update({ buyer: e.target.value })} placeholder="Buyer / importer name" /></Lbl>
+          <Lbl t="Supplier" info="The factory or vendor you source the goods from, if you are not the manufacturer. For your own records; it is not printed on client documents."><input className={inputCls} value={cur.supplier || ""} onChange={(e) => P.update({ supplier: e.target.value })} placeholder="Supplier name" /></Lbl>
+          <Lbl t="Payment method" info="How the buyer will pay you. Advance is safest, a Letter of Credit is bank-backed, DA / DP / CAD and Open Account carry more risk. It affects the risk score and prints as payment terms on your documents."><ResponsiveSelect data-testid="cc-set-payment" className={inputCls} value={cur.paymentMethod || ""} onChange={(e) => P.update({ paymentMethod: e.target.value })}><option value="">—</option>{["Advance", "LC (Letter of Credit)", "DA", "DP", "CAD", "Open Account"].map((x) => <option key={x}>{x}</option>)}</ResponsiveSelect></Lbl>
         </div>
-        <Lbl t="Notes" className="mt-3"><textarea className={`${inputCls} h-20`} value={cur.notes || ""} onChange={(e) => P.update({ notes: e.target.value })} /></Lbl>
+        <Lbl t="Notes" className="mt-3" info="Anything you want to remember about this deal: buyer requests, follow-ups, special packing. Private to you."><textarea className={`${inputCls} h-20`} value={cur.notes || ""} onChange={(e) => P.update({ notes: e.target.value })} /></Lbl>
       </Card>
       <Card title="Assumptions (used by Digital Twin)" icon={Sparkle} testid="cc-assumptions" action={<SourceBadge kind="manual" />}>
         <div className="grid sm:grid-cols-2 gap-3">
-          {ASSUME.map(([k, l]) => <Lbl key={k} t={l}><input type="number" className={inputCls} value={a[k] ?? ""} onChange={(e) => setA(k, num(e.target.value))} /></Lbl>)}
+          {ASSUME.map(([k, l, info]) => <Lbl key={k} t={l} info={info}><input type="number" className={inputCls} value={a[k] ?? ""} onChange={(e) => setA(k, num(e.target.value))} /></Lbl>)}
         </div>
         <div className="text-xs text-slate-500 mt-2">Exchange rate: <span className="text-cyan-300">live</span> (open.er-api.com). These assumptions will feed scenario simulation in Volume 2.</div>
       </Card>
@@ -1019,8 +1024,8 @@ function Settings({ P, cur }) {
 
 
 /* ---------------- small helpers ---------------- */
-const Lbl = ({ t, children, className = "" }) => (
-  <label className={`block ${className}`}><span className="text-[11px] font-mono-display uppercase tracking-widest text-slate-400">{t}</span><div className="mt-1">{children}</div></label>
+const Lbl = ({ t, info, children, className = "" }) => (
+  <label className={`block ${className}`}><span className="text-[11px] font-mono-display uppercase tracking-widest text-slate-400 inline-flex items-center gap-1">{t}{info && <span className="normal-case tracking-normal font-sans"><InfoTip text={info} testid={`info-${String(typeof t === "string" ? t : "field").toLowerCase().replace(/[^a-z]+/g, "-")}`} /></span>}</span><div className="mt-1">{children}</div></label>
 );
 function Kpi({ label, value, sub, accent = "text-white", explain, quote }) {
   return (

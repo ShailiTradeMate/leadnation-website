@@ -311,3 +311,6 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 
 ## 2026-12-02 Command Center trim 2 (owner visual edit)
 - Removed the right-hand Vametra AI Brain panel (workspace is now full width), the "Next action" box in Project Summary and the alert/task buttons on the Overview (card now shows only the best-market line when a quote exists). Brain is still reachable from Menu → Brain.
+
+## 2026-12-02 Field help icons (owner visual edit)
+- `Lbl` in CommandCenter.jsx takes an `info` prop; "i" tooltips added to Title, Buyer, Supplier, Payment method, Notes, the 4 assumptions, and Quantity, Margin %, Your currency, Global currency in Costing.
