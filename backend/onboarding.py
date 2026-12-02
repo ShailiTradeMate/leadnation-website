@@ -7,11 +7,13 @@ registration (and once per session for accounts that predate this hook); the
 send is idempotent per uid via db.onboarding_emails.
 """
 import logging
+import asyncio
 from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
+from pymongo.errors import DuplicateKeyError
 
 from core import db, require_admin
 from firebase_auth import require_user
@@ -64,16 +66,33 @@ async def _notify(uid: str, profile: dict, user: dict) -> dict:
     return {"welcome": welcome, "admin_alert": alert}
 
 
+async def _profile_async(uid: str, authorization: Optional[str]) -> dict:
+    """Same merge as verify._profile, but the blocking DO call runs off the event loop."""
+    do = await asyncio.to_thread(verify._do_get_profile, uid, authorization)
+    shared = await db.profiles.find_one({"uid": uid}) or {}
+    shared = {k: v for k, v in shared.items() if k != "_id"}
+    ov = await verify._get_overlay(uid)
+    return verify._merge_supplement(verify._merge_supplement(ov, shared), do)
+
+
 @router.post("/welcome")
 async def welcome(user: dict = Depends(require_user), authorization: Optional[str] = Header(default=None)):
     """Idempotently send the welcome mail (admin in CC) + the admin new-signup alert."""
     uid = user.get("uid")
     if await SENT.find_one({"_id": uid}):
         return {"ok": True, "already_sent": True}
-    profile = await verify._profile(uid, authorization)
+    profile = await _profile_async(uid, authorization)
     if not profile.get("customer_id"):
         return {"ok": False, "reason": "customer id not allocated yet"}
+    # Claim the uid atomically so two tabs cannot both send.
+    try:
+        await SENT.insert_one({"_id": uid, "claimed_at": datetime.now(timezone.utc).isoformat()})
+    except DuplicateKeyError:
+        return {"ok": True, "already_sent": True}
     res = await _notify(uid, profile, user)
+    if not (res["welcome"].get("sent") or res["admin_alert"].get("sent")):
+        await SENT.delete_one({"_id": uid})   # nothing went out — allow a retry
+        return {"ok": False, "already_sent": False, **res}
     return {"ok": True, "already_sent": False, **res}
 
 
@@ -93,6 +112,8 @@ async def admin_resend(body: ResendReq, _: dict = Depends(require_admin),
         uid = doc.get("uid")
     if not uid:
         raise HTTPException(404, "User not found — pass uid or a known customer_id")
-    profile = await verify._profile(uid, authorization)
+    profile = await _profile_async(uid, authorization)
+    if not profile.get("email"):
+        raise HTTPException(404, "No email on file for this user — the account may no longer exist")
     res = await _notify(uid, profile, {"uid": uid})
     return {"ok": True, "uid": uid, "customerId": profile.get("customer_id"), **res}

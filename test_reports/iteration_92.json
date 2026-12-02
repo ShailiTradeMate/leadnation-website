@@ -1,0 +1,38 @@
+{
+  "summary": "Tested the onboarding welcome-email fix: backend /api/onboarding/welcome and /api/onboarding/admin/resend-welcome, the frontend trigger on login, and that /signup still renders. No accounts were created or changed. Backend: 7 of 7 runnable tests passed. 2 tests were skipped because vaibhav@leadnation.app NO LONGER EXISTS in Firebase (signInWithPassword returns EMAIL_NOT_FOUND, and firebase_admin get_user(uid SPKdrHke3NNjWTpYwxHUzwLnZbO2) and get_user_by_email both return UserNotFoundError). The admin resend for that uid still returned ok:true, welcome.sent:true (Resend id 01a23672-5469-7312-96a5-41a2fcb26389) and admin_alert.sent:true (id 01a23672-54dd-7c9c-9775-1d9218b62896), so live Resend sending and the admin CC path work. Frontend: logging in as vaibhav fails (expected, the Firebase user is gone). As a stand-in I logged in at /login as admin@vametra.com: it redirected to /account, sent exactly one POST /api/onboarding/welcome, got 200 {ok:true, already_sent:true}, and the account page rendered normally. /signup renders and every field accepts input; I did NOT submit it.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/onboarding/admin/resend-welcome", "issue": "Does not check that the uid still exists in Firebase/DO. It sent a welcome email for uid SPKdrHke3NNjWTpYwxHUzwLnZbO2, whose Firebase account is gone; the data came from stale local copies (db.profiles customer_id 00002, while do_users_cache says 00009)."},
+      {"endpoint": "POST /api/onboarding/welcome", "issue": "Idempotency marker is written even when the send fails (welcome.sent false, mocked, or 'no email'), so a failed welcome is never retried automatically. There is also a find_one-then-send race (no atomic insert first): two tabs or devices calling at the same moment can both send."},
+      {"endpoint": "POST /api/onboarding/*", "issue": "verify._profile -> _do_get_profile uses blocking requests.get (timeout 20s) inside async handlers, which blocks the event loop. Wrap it in asyncio.to_thread."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Login as existing user vaibhav@leadnation.app", "issue": "Cannot log in: the Firebase account does not exist (EMAIL_NOT_FOUND). The account was missing before this test run; this run deleted nothing and there were no hard-delete or vaibhav entries in the backend logs. The owner needs to confirm whether this account was removed on purpose.", "affected_selectors": ["[data-testid='login-submit']", "[data-testid='login-error']"]},
+      {"flow": "Post-login (pre-existing, unrelated)", "issue": "POST /api/projects/merge returns 401 once right after login (ProjectContext.jsx:41, error swallowed). It probably fires before the token is attached. Harmless, but it leaves a console error.", "affected_selectors": []}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_iter92_onboarding_emails.py", "/app/test_reports/pytest/iter92_onboarding.xml"],
+  "action_items": [
+    "Tell the owner that vaibhav@leadnation.app / uid SPKdrHke3NNjWTpYwxHUzwLnZbO2 no longer exists in Firebase (EMAIL_NOT_FOUND / UserNotFoundError). Update /app/memory/test_credentials.md.",
+    "Optional: in admin_resend, return 404 when neither the DO profile nor Firebase can resolve the uid, instead of mailing from stale local copies.",
+    "Optional: only mark db.onboarding_emails as sent when welcome.sent is true, and claim the uid atomically (insert_one with _id=uid first, catch DuplicateKeyError) to stop double sends.",
+    "Optional: run _do_get_profile via asyncio.to_thread."
+  ],
+  "critical_code_review_comments": [
+    "onboarding.py welcome(): check-then-act idempotency is not atomic, and a failed send is recorded as done.",
+    "onboarding.py admin_resend(): looking up by customer_id uses db.profiles and db.do_users_cache, which hold different customer_ids for the same uid (00002 vs 00009), so lookups by customer_id may not match.",
+    "AuthContext.jsx: the notifyOnboarding ref guard works (exactly one POST per session seen in the browser). It fires on every new session for every user, which is acceptable because the server side is idempotent."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter92_onboarding_emails.py"],
+  "success_rate": {"backend": "100% of runnable tests (7/7; 2 skipped because the vaibhav Firebase user is missing)", "frontend": "Admin login trigger and signup render passed; vaibhav login could not be tested because the account does not exist"},
+  "test_credentials": "admin@vametra.com / Shiv@12345 works. vaibhav@leadnation.app / Shiv@12345 FAILS: EMAIL_NOT_FOUND in Firebase.",
+  "seed_data_creation": "No accounts created. The resend call added db.onboarding_emails doc _id=SPKdrHke3NNjWTpYwxHUzwLnZbO2 (this is how the endpoint is designed to work) and sent real emails to vaibhav@leadnation.app plus admin@vametra.com, as requested.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run tests with: cd /app/backend && python -m pytest tests/test_iter92_onboarding_emails.py -p no:xdist. db.onboarding_emails now holds the admin and vaibhav uids, so /welcome returns already_sent for both. Do not rerun test_resend_existing_vaibhav unless you intend to send real email again. Do not create accounts."
+}

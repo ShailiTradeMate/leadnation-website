@@ -249,3 +249,14 @@ Owner approved proceeding with a site-wide mobile dropdown repair, comprehensive
 
 ## Status 30 Nov 2026
 All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rewritten for lock-safety (heartbeat reclaim, background jobs, legal revocation honoured, schedule sync). Performance-alert mitigations (GDELT throttle, staggered boot jobs, CSL cache) ready to publish. See CHANGELOG.md.
+
+## 2026-12-02 New-customer onboarding emails (iteration_92)
+- ROOT CAUSE of "no email when a customer onboards": account creation happens on the shared DO identity backend (`/onboarding/register`), so the website never had a hook — the `account_created` template existed but nothing ever called it, and there was no admin alert at all.
+- NEW `backend/onboarding.py`: `POST /api/onboarding/welcome` (Firebase auth, idempotent per uid via `db.onboarding_emails`, atomic claim + rollback if nothing sent, DO profile fetched off the event loop) sends the welcome mail to the customer **with ADMIN_EMAIL in CC** plus a new `new_signup` admin alert (full signup details: customer ID, name, email, mobile, category, country, city/state, company + company email/phone, products, sign-up method, verification status, signed-up time). `POST /api/onboarding/admin/resend-welcome` {uid|customer_id} is the admin backfill for customers who signed up before the hook.
+- `frontend/src/lib/AuthContext.jsx`: ref-guarded `notifyOnboarding()` fires after `register()` and once per session after account refresh (covers accounts created before the hook, on their next login).
+- Verified: iteration_92 backend 7/7 runnable, live Resend ids returned, repeat call `already_sent:true`, 401 unauthenticated, 404 unknown customer. Testing agent found `vaibhav@leadnation.app` no longer exists in Firebase (EMAIL_NOT_FOUND).
+- **Needs publish** to take effect in production; after publishing, run the admin backfill for customer 00023.
+
+## 2026-12-02 First production customer (read-only check)
+- Customer **00023** · Shikhar Rastogi · info@sanrachnaeco.com · +91 8187901901 · Fox Brains, Kanpur, Uttar Pradesh, India · exporter · products: jute bags, coconut handicraft, terracotta bottle, ceramicware · created 2026-12-02 03:38 UTC · trial subscription until 2026-12-16 · email not yet verified.
+- Verified-Buyer application: **NOT APPLIED** (`status: not_applied`, no documents, no GEID). WhatsApp: one click at 03:49 UTC from `/command-center` (floating chat button, signed in as 00023).

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="2" tests="9" time="8.532" timestamp="2026-12-02T11:09:44.030676+00:00" hostname="agent-env-8ec0922c-4e24-42b3-8973-a0c66d7ffcdb"><testcase classname="tests.test_iter92_onboarding_emails" name="test_welcome_no_auth_401" time="0.347" /><testcase classname="tests.test_iter92_onboarding_emails" name="test_welcome_bad_token_401" time="0.179" /><testcase classname="tests.test_iter92_onboarding_emails" name="test_welcome_admin_already_sent" time="4.013" /><testcase classname="tests.test_iter92_onboarding_emails" name="test_resend_no_auth" time="0.210" /><testcase classname="tests.test_iter92_onboarding_emails" name="test_resend_non_admin_user" time="0.063"><skipped type="pytest.skip" message="Firebase login failed for vaibhav@leadnation.app: {&#10;  &quot;error&quot;: {&#10;    &quot;code&quot;: 400,&#10;    &quot;message&quot;: &quot;EMAIL_NOT_FOUND&quot;,&#10;    &quot;errors&quot;: [&#10;      {&#10;        &quot;message&quot;: &quot;EMAIL_NOT_FOUND&quot;,&#10;        &quot;domain&quot;: &quot;global&quot;,&#10;        &quot;reason&quot;: &quot;invalid&quot;&#10;      }&#10;    ]">/app/backend/tests/test_iter92_onboarding_emails.py:58: Firebase login failed for vaibhav@leadnation.app: {
+  "error": {
+    "code": 400,
+    "message": "EMAIL_NOT_FOUND",
+    "errors": [
+      {
+        "message": "EMAIL_NOT_FOUND",
+        "domain": "global",
+        "reason": "invalid"
+      }
+    ]</skipped></testcase><testcase classname="tests.test_iter92_onboarding_emails" name="test_resend_unknown_customer_404" time="0.849" /><testcase classname="tests.test_iter92_onboarding_emails" name="test_resend_empty_body_404" time="0.424" /><testcase classname="tests.test_iter92_onboarding_emails" name="test_resend_existing_vaibhav" time="2.357" /><testcase classname="tests.test_iter92_onboarding_emails" name="test_welcome_vaibhav_now_already_sent" time="0.000"><skipped type="pytest.skip" message="Firebase login failed for vaibhav@leadnation.app: {&#10;  &quot;error&quot;: {&#10;    &quot;code&quot;: 400,&#10;    &quot;message&quot;: &quot;EMAIL_NOT_FOUND&quot;,&#10;    &quot;errors&quot;: [&#10;      {&#10;        &quot;message&quot;: &quot;EMAIL_NOT_FOUND&quot;,&#10;        &quot;domain&quot;: &quot;global&quot;,&#10;        &quot;reason&quot;: &quot;invalid&quot;&#10;      }&#10;    ]">/app/backend/tests/test_iter92_onboarding_emails.py:90: Firebase login failed for vaibhav@leadnation.app: {
+  "error": {
+    "code": 400,
+    "message": "EMAIL_NOT_FOUND",
+    "errors": [
+      {
+        "message": "EMAIL_NOT_FOUND",
+        "domain": "global",
+        "reason": "invalid"
+      }
+    ]</skipped></testcase></testsuite></testsuites>
