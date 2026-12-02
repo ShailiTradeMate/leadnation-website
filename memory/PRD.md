@@ -288,3 +288,6 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Testing: /app/.emergent/testing/reports/iteration_1/run-report.json (67 review findings; 4 guide-related fixed).
 - OPEN (P0 security): legacy `X-Admin-Token` equals the source default and authorises admin APIs incl. bulk buyer delete — rotate/remove. Also: JWT_SECRET fallback, seeded sub-admin passwords, unauthenticated verification file links.
 - OPEN (costing accuracy): buyer landed cost uses pre-margin CIF; missing tariff treated as 0% duty; "Margin %" is applied as markup.
+
+## 2026-12 Home Command Center section simplified
+- Heading: "Generate client quotation, proforma invoice and know your FOB & CIF values." Removed paragraph + 3 benefit cards; HowItWorks 3 step cards enlarged with entrance/hover/pulse animations (also on /command-center).

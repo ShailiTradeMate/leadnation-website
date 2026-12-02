@@ -325,27 +325,10 @@ export default function Home() {
               <div className="inline-flex items-center gap-2 text-xs font-mono-display tracking-[0.3em] uppercase text-cyan-300">
                 <Lightning size={14} weight="duotone" /> Vametra AI Trade Command Center™
               </div>
-              <h2 className="font-display font-extrabold text-2xl sm:text-4xl lg:text-5xl mt-4 leading-[1.06] max-w-3xl">
-                Know your export price and profit <span className="gradient-text">before you quote a buyer.</span>
+              <h2 data-testid="home-cc-heading" className="font-display font-extrabold text-3xl sm:text-5xl lg:text-6xl mt-4 leading-[1.06] max-w-4xl">
+                Generate client quotation, proforma invoice <span className="gradient-text">and know your FOB &amp; CIF values.</span>
               </h2>
-              <p className="mt-4 text-slate-300 text-sm sm:text-base max-w-2xl">
-                Your export price &amp; profit calculator. Pick a product and a country, add your costs, and get your FOB and CIF value, what the buyer finally pays and how much you earn — plus a quote you can download and send.
-              </p>
-              <div className="mt-7 grid sm:grid-cols-3 gap-3 max-w-2xl">
-                {[
-                  ["Know your profit or loss", "See what you earn on a deal before you commit"],
-                  ["FOB & CIF value, done for you", "Your price at the port and delivered, step by step"],
-                  ["Download everything, with buyers", "Quote PDF plus verified buyers for your market"],
-                ].map(([t, s], i) => (
-                  <Reveal key={t} delay={0.08 * i} y={20} className="h-full">
-                    <div className="glass rounded-2xl px-4 py-3 h-full">
-                      <div className="font-display font-bold text-sm">{t}</div>
-                      <div className="text-[11px] text-cyan-300 mt-0.5">{s}</div>
-                    </div>
-                  </Reveal>
-                ))}
-              </div>
-              <HowItWorks className="mt-4 max-w-3xl" />
+              <HowItWorks className="mt-10" />
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to="/command-center" data-testid="home-command-center-cta" className="btn-primary">
                   Calculate my export price <ArrowRight size={16} weight="bold" className="guide-nudge-x" />

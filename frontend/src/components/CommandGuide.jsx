@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import { ArrowRight, ArrowDown, CheckCircle, X, Compass } from "@phosphor-icons/react";
 
 export const GUIDE_STEPS = [
@@ -22,20 +23,32 @@ export const HOW_IT_WORKS = [
 
 export function HowItWorks({ className = "" }) {
   return (
-    <div className={`flex flex-col sm:flex-row sm:items-stretch gap-2 ${className}`} data-testid="cc-how-it-works">
+    <div className={`flex flex-col sm:flex-row sm:items-stretch gap-3 ${className}`} data-testid="cc-how-it-works">
       {HOW_IT_WORKS.map(([t, s], i) => (
         <React.Fragment key={t}>
-          <div className="glass rounded-2xl px-4 py-3 flex-1 flex items-start gap-3">
-            <span className="shrink-0 w-7 h-7 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-sm font-bold flex items-center justify-center">{i + 1}</span>
+          <motion.div
+            data-testid={`cc-how-step-${i + 1}`}
+            initial={{ opacity: 0, y: 28, scale: 0.94 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ duration: 0.6, delay: 0.15 * i, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={{ y: -6, scale: 1.03 }}
+            className="glass rounded-3xl p-6 sm:p-7 flex-1 flex flex-col gap-4 border border-cyan-400/25 hover:border-cyan-300/60 transition-colors duration-300"
+          >
+            <motion.span
+              animate={{ scale: [1, 1.12, 1] }}
+              transition={{ duration: 2.2, repeat: Infinity, delay: 0.7 * i }}
+              className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-100 text-xl font-bold flex items-center justify-center"
+            >{i + 1}</motion.span>
             <div>
-              <div className="font-display font-bold text-sm">{t}</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">{s}</div>
+              <div className="font-display font-bold text-lg sm:text-xl">{t}</div>
+              <div className="text-sm text-slate-300 mt-1.5">{s}</div>
             </div>
-          </div>
+          </motion.div>
           {i < HOW_IT_WORKS.length - 1 && (
             <div className="flex items-center justify-center text-cyan-300" aria-hidden="true">
-              <ArrowRight size={20} weight="bold" className="hidden sm:block guide-nudge-x" />
-              <ArrowDown size={18} weight="bold" className="sm:hidden guide-nudge-y" />
+              <ArrowRight size={28} weight="bold" className="hidden sm:block guide-nudge-x" />
+              <ArrowDown size={26} weight="bold" className="sm:hidden guide-nudge-y" />
             </div>
           )}
         </React.Fragment>
