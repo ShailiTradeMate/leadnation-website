@@ -469,14 +469,16 @@ async def _nudge_ctx(uid: str, actor: dict, note: Optional[str] = None):
                          (pr.get("company_details") or {}).get("company_name")) or "",
         "products": ", ".join(products),
         "status": sub.get("status") if sub else "not_applied",
-        "senderName": actor.get("name") or "Team Vametra AI",
+        "senderName": ("the Vametra AI team" if actor.get("is_main")
+                       else f"{actor.get('name')} from Vametra AI" if actor.get("name")
+                       else "the Vametra AI team"),
         "waNumber": "+91 8275869112",
         "note": (note or "").strip() or None,
     }
     wa_text = await wa_templates.render("verify_nudge", {
         "name": ctx["name"],
         "customer_id": ctx["customerId"], "ca_name": ctx["senderName"],
-        "product": ctx["products"], "company": ctx["company"],
+        "product": ctx["products"] or "your products", "company": ctx["company"],
         "email": ctx["email"], "phone": ctx["phone"],
         "verify_link": f"{SITE_URL}/verify", "account_link": f"{SITE_URL}/account",
         "message": ctx["note"] or "",
@@ -512,6 +514,10 @@ class NudgeIn(BaseModel):
 async def send_nudge(uid: str, body: NudgeIn, actor: dict = Depends(require_perm("users.contact"))):
     """Send the Verified-Buyer nudge email (admin in CC) and/or log the WhatsApp hand-off."""
     _, _, ctx = await _nudge_ctx(uid, actor, body.note)
+    if ctx["status"] not in ("not_applied", "rejected"):
+        raise HTTPException(400, f"This customer has already applied (status: {ctx['status'].replace('_', ' ')}).")
+    if body.channel in ("whatsapp", "both") and not ctx["whatsapp"]["link"]:
+        raise HTTPException(400, "This customer has no usable mobile number for WhatsApp.")
     email_res = None
     if body.channel in ("email", "both"):
         if not ctx["email"]:
@@ -521,9 +527,8 @@ async def send_nudge(uid: str, body: NudgeIn, actor: dict = Depends(require_perm
                                       reply_to=emailer.ADMIN_EMAIL or None)
         if not email_res.get("sent"):
             raise HTTPException(400, f"Email could not be sent: {email_res.get('error') or email_res.get('reason')}")
-    if body.channel in ("whatsapp", "both") and not ctx["whatsapp"]["link"]:
-        raise HTTPException(400, "This customer has no usable mobile number for WhatsApp.")
-    doc = {"_id": uuid.uuid4().hex, "uid": uid, "customerId": ctx["customerId"],
+    nid = uuid.uuid4().hex
+    doc = {"_id": nid, "id": nid, "uid": uid, "customerId": ctx["customerId"],
            "channel": body.channel, "note": ctx["note"], "email": ctx["email"], "phone": ctx["phone"],
            "by": actor.get("name"), "role": actor.get("role"), "at": _now(),
            "emailResult": email_res, "whatsappText": ctx["whatsapp"]["text"] if body.channel != "email" else None}

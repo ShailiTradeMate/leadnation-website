@@ -128,7 +128,7 @@ DEFAULTS = {
         "label": "Nudge a customer to apply for Verified Buyer",
         "where": "Nudge button on the user record in Admin / CA → Users",
         "template": (
-            "Hi {{name}}, this is {{ca_name}} from Vametra AI.\n\n"
+            "Hi {{name}}, this is {{ca_name}}.\n\n"
             "Your Vametra AI account (ID {{customer_id}}) is active, but your *Verified Buyer* "
             "application is still pending — it takes about 5 minutes.\n\n"
             "Once verified you get:\n"

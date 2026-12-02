@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the Verified-Buyer Nudge feature end to end. Backend: 14/14 pytest passed. Covered the GET preview (links, benefits, wa.me link or an empty link, email to/cc/subject/html), note injection (the email HTML escapes it), 401 without a token, 422 for a bad channel, 403/404 for an unknown uid, WhatsApp POST returning 400 when there is no mobile (nothing is logged), email POST to the owner 00002 (sent:true, record and contact note written, history updated), WhatsApp POST to the owner (wa.me link returned, no email), and the verify_nudge template list/PUT/render/reset (it was reset back to default, customized=false). Sub-admin Sakshi: GET preview on her allocated user works and the sender name is 'Sakshi'; she gets 403 on users not allocated to her. Frontend: logging in as main admin 00001 works. On the Users tab the 'Nudge to get verified' button shows right after Hard delete for a NOT APPLIED user and is hidden for a NEEDS REVIEW user. The modal, WhatsApp preview, live note update, Email preview iframe, Email-only send, the nudge-ok banner and the history list all work. Customer 00023 got GET previews only and nothing was sent to them.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/users/{uid}/nudge", "issue": "No server-side guard against nudging a customer who has already applied. A sub-admin GET on SPKdrHke (status needs_review) returns a full 'application still pending' message, and POST would send it. Only the UI hides the button. Suggest returning 400 when sub.status is anything other than not_applied or rejected."},
+      {"endpoint": "POST /api/admin/users/{uid}/nudge", "issue": "The response nudge object (and every history item) has no id: _clean() drops _id and nothing maps it to id. The frontend falls back to key=h.at. Consider exposing id."},
+      {"endpoint": "wa_templates.render('verify_nudge')", "issue": "render() drops any line whose placeholders are all empty. For customers with no products (00021, 00023) the benefit bullet 'Visibility to subscribed importers... looking for {{product}}' disappears entirely, so they see 3 benefits instead of 4. Suggest a fallback such as 'your products' or moving {{product}} out of the benefit line."},
+      {"endpoint": "_nudge_ctx senderName", "issue": "The main admin's actor name is 'LeadNation Admin', so the customer reads 'this is LeadNation Admin from Vametra AI' (old brand), and history shows 'by LeadNation Admin'. Rename the admin display name or use 'Team Vametra AI' for the main admin."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "NudgeModal", "issue": "The success banner (nudge-ok) is set before the history reload finishes, so for a moment the new entry is missing from the history and the button still reads 'Sending…'. Cosmetic.", "selector": "[data-testid=nudge-ok]", "priority": "LOW"},
+      {"component": "NudgeModal", "issue": "Two load() calls fire on mount (useEffect([]) plus the note effect with note=''), and the debounced loads have no stale-response guard, so an older preview can overwrite a newer one. Minor.", "selector": "[data-testid=nudge-wa-preview]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_iter93_verify_nudge.py", "/app/test_reports/pytest/pytest_iter93.xml"],
+  "action_items": [
+    "Optional: block the nudge server-side for already-applied customers (status other than not_applied or rejected)",
+    "Optional: fix the dropped product benefit line when the customer has no products",
+    "Optional: replace the 'LeadNation Admin' sender name with a Vametra brand name",
+    "Optional: expose id on nudge history items"
+  ],
+  "critical_code_review_comments": [
+    "Review-request mismatch: uid zY1lT4cG (00002) DOES have mobile 7020691832 on file, so the no-mobile 400 case was tested on 00021 (h6cMeJ08…, deshmanevaibhav21@gmail.com). That POST fails before anything is sent.",
+    "send_nudge with channel=both sends the email before checking the WhatsApp link. A customer with an email but no mobile gets the email and then a 400, and no nudge record or note is written. Check the WhatsApp link before sending the email."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter93_verify_nudge.py"],
+  "success_rate": {"backend": "100% (14/14)", "frontend": "100%"},
+  "seed_data_creation": "None. 4 nudge emails went to the owner's mailbox vaibhav.deshmane@vametra.com (CC admin@vametra.com): 2 from the backend runs and 1 from the UI; one earlier run also sent 1 before a test assertion failed. The 5 verification_nudges records and 5 admin_contact_notes records created during testing were deleted by _id afterwards. Audit log entries remain. The verify_nudge template was reset (no override in db.wa_templates).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Mint the admin Firebase token via the identitytoolkit signInWithPassword call (admin@vametra.com). Safe targets: 00002 zY1lT4cG (owner, has a mobile, email OK) and 00021 h6cMeJ08 (no mobile; use only for the failing WhatsApp POST). NEVER POST to 00023 zeuM0BIo. Sub-admin Sakshi is allocated only SPKdrHke (needs_review). Run without -n."
+}

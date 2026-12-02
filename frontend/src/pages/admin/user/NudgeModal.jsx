@@ -15,9 +15,8 @@ export default function NudgeModal({ u, onClose, onDone }) {
     try { setData(await adminOps.nudgePreview(u.uid, n)); }
     catch (e) { setErr(errText(e, "Could not build the nudge preview.")); }
   };
-  useEffect(() => { load(""); /* eslint-disable-next-line */ }, []);
   useEffect(() => {
-    const t = setTimeout(() => load(note), 400);
+    const t = setTimeout(() => load(note), data ? 400 : 0);
     return () => clearTimeout(t); /* eslint-disable-next-line */
   }, [note]);
 
@@ -26,10 +25,10 @@ export default function NudgeModal({ u, onClose, onDone }) {
     try {
       const res = await adminOps.sendNudge(u.uid, { channel, note: note || null });
       if (channel !== "email" && res.whatsapp?.link) window.open(res.whatsapp.link, "_blank", "noopener");
+      await load(note);
       setOk(channel === "whatsapp" ? "WhatsApp opened — tap send there. Nudge logged."
         : channel === "email" ? "Nudge email sent (admin in CC)."
         : "Nudge email sent and WhatsApp opened — tap send there.");
-      await load(note);
       onDone && onDone();
     } catch (e) { setErr(errText(e, "Could not send the nudge.")); }
     finally { setBusy(""); }
