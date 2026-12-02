@@ -41,6 +41,7 @@ export default function AccountPage() {
   const [payMsg, setPayMsg] = useState("");
   const [printReport, setPrintReport] = useState(null);
   const [docReady, setDocReady] = useState(null);
+  const [docRetry, setDocRetry] = useState(null);
   const [pricing, setPricing] = useState(null);
   const [vstate, setVstate] = useState(null);
   useEffect(() => { if (isAuthed) getVerifyState().then(setVstate).catch(() => {}); }, [isAuthed]);
@@ -56,6 +57,26 @@ export default function AccountPage() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (tab === "projects") api.get("/projects", hdrs()).then(({ data }) => setProjects(data.projects || [])); if (tab === "buyers") api.get("/account/buyers", hdrs()).then(({ data }) => setBuyers(data.buyers || [])); if (tab === "invoices") api.get("/account/invoices", hdrs()).then(({ data }) => setInvoices(data.invoices || [])); }, [tab]);
 
+  // Unlock a paid quotation; keeps the purchase marker until the unlock succeeds so it can be retried.
+  const finishDoc = async (pid, sid, rgn) => {
+    localStorage.setItem(DOC_PENDING_KEY, JSON.stringify({ pid, type: "quotation", sid, region: rgn }));
+    try {
+      const { auth } = await import("@/lib/firebase");
+      await auth.authStateReady?.();
+      await api.post(`/trade-docs/${pid}/unlock`, { sessionId: sid, region: rgn }, hdrs());
+      localStorage.removeItem(DOC_PENDING_KEY); setDocRetry(null);
+      setPayMsg("✓ Payment successful — your quotation is unlocked."); setDocReady(pid);
+      downloadDoc(pid, "quotation", "pdf", hdrs().headers); load();
+    } catch (_) {
+      setPayMsg("Payment received. We could not unlock your quotation yet — tap Retry.");
+      setDocRetry({ pid, sid, region: rgn });
+    }
+  };
+  useEffect(() => {
+    if (sp.get("session_id")) return;
+    try { const p = JSON.parse(localStorage.getItem(DOC_PENDING_KEY) || "null"); if (p?.sid) setDocRetry(p); } catch (_) {}
+  }, []); // eslint-disable-line
+
   // Complete a purchase after Stripe redirect
   useEffect(() => {
     const sid = sp.get("session_id"); const pid = sp.get("pid");
@@ -69,10 +90,7 @@ export default function AccountPage() {
           trackEvent(EVENTS.PAYMENT_SUCCESS, { kind: st.kind, currency: st.currency });
           if (["subscription", "monthly", "annual"].includes(st.kind)) { trackEvent(EVENTS.SUBSCRIPTION_STARTED, { plan: st.kind }); setPayMsg("✓ Pro pass activated — unlimited downloads!"); load(); }
           else if (pendingDoc?.pid === pid) {
-            localStorage.removeItem(DOC_PENDING_KEY);
-            await api.post(`/trade-docs/${pid}/unlock`, { sessionId: sid, region: st.currency === "inr" ? "IN" : "INTL" }, hdrs());
-            setPayMsg("✓ Payment successful — your quotation is unlocked."); setDocReady(pid);
-            downloadDoc(pid, "quotation", "pdf", hdrs().headers); load();
+            await finishDoc(pid, sid, st.currency === "inr" ? "IN" : "INTL");
           }
           else {
             const proj = pid ? (await api.get(`/projects/${pid}`, hdrs())).data : null;
@@ -155,6 +173,12 @@ export default function AccountPage() {
       </div>
 
       {payMsg && <div className="glass rounded-2xl px-4 py-3 mt-4 text-sm text-cyan-200 flex items-center gap-2" data-testid="account-pay-msg"><Lightning size={15} className="text-cyan-300" /> {payMsg}</div>}
+      {docRetry && !docReady && (
+        <div className="glass rounded-2xl px-4 py-3 mt-2 text-sm flex items-center gap-3 flex-wrap border border-amber-400/30" data-testid="account-doc-retry">
+          <span className="text-amber-200">Your quotation payment is waiting to be unlocked.</span>
+          <button data-testid="account-doc-retry-btn" onClick={() => finishDoc(docRetry.pid, docRetry.sid, docRetry.region)} className="btn-primary !py-1.5 !px-3 text-xs">Retry</button>
+        </div>
+      )}
       {docReady && (
         <div className="glass rounded-2xl px-4 py-3 mt-2 text-sm flex items-center gap-2 flex-wrap" data-testid="account-doc-ready">
           <span className="text-slate-300">Download your quotation:</span>

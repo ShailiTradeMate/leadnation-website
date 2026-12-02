@@ -100,7 +100,7 @@ export function DocPreviewModal({ docKey, cur, state, region, hdr, reload, close
   }, [docKey, cur.id]); // eslint-disable-line
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6" onClick={close}>
+    <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6" onClick={close}>
       <div className="glass-strong rounded-3xl max-w-5xl mx-auto p-4 sm:p-6" onClick={(e) => e.stopPropagation()} data-testid="td-preview-modal">
         <div className="flex items-center justify-between gap-3">
           <div>

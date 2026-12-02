@@ -80,17 +80,24 @@ def _user(authorization, session):
     return owner
 
 
-async def _company(owner):
+def _who(authorization, session):
+    owner, otype = _owner(authorization, session)
+    return owner, otype
+
+
+async def _company(owner, otype="uid"):
     doc = await CO.find_one({"_id": owner}) or {}
+    if doc and doc.get("ownerType", "uid") != otype:
+        raise HTTPException(404, "Not found")
     c = {k: doc.get(k, "") for k in COMPANY_KEYS}
     c["country"] = c["country"] or "India"
     c["gstMode"] = c["gstMode"] or "LUT"
     return c
 
 
-async def _project(pid, owner):
+async def _project(pid, owner, otype="uid"):
     p = await db.trade_projects.find_one({"_id": pid, "owner": owner})
-    if not p:
+    if not p or p.get("ownerType", otype) != otype:
         raise HTTPException(404, "Project not found")
     return p
 
@@ -140,15 +147,14 @@ def _pricing(p, d):
     dp = 2 if base * (1 + m / 100) >= 1 else 4
     unit = _f(d.get("unitPrice")) or round(base * (1 + m / 100), dp)
     total = round(unit * qty, 2)
-    freight_t = round(_f(c.get("freight")) * qty, 2) if term not in ORIGIN_TERMS else 0.0
-    ins_t = round(_f(c.get("insurance")) * qty, 2) if term in ("CIF", "CIP", "DAP", "DPU", "DDP") else 0.0
-    options = [{"term": t, "unit": round(bases[t] * (1 + m / 100), dp)} for t in ("EXW", "FOB", "CFR", "CIF")
-               if bases[t] > 0]
-    for o in options:
-        if o["term"] == term:
-            o["unit"] = unit
+    ratio = unit / base if base > 0 else 1 + m / 100
+    fob_value = round(fob * ratio * qty, 2) if term not in ORIGIN_TERMS else total
+    ins_t = round(_f(c.get("insurance")) * ratio * qty, 2) if term in ("CIF", "CIP", "DAP", "DPU", "DDP") else 0.0
+    freight_t = round(total - fob_value - ins_t, 2)
+    options = [{"term": t, "unit": unit if t == term else round(bases[t] * ratio, dp)}
+               for t in ("EXW", "FOB", "CFR", "CIF") if bases[t] > 0]
     return {"term": term, "qty": qty, "unit": unit, "dp": dp, "total": total, "freight": freight_t,
-            "insurance": ins_t, "fobValue": round(total - freight_t - ins_t, 2), "options": options,
+            "insurance": ins_t, "fobValue": fob_value, "options": options,
             "currency": (p.get("transactionCurrency") or "USD").upper(),
             "uom": UNIT_LABEL.get(p.get("unit") or "unit", (p.get("unit") or "unit").upper())}
 
@@ -168,10 +174,17 @@ def _missing(dtype, p, c, d, pr):
     need("company", "address", "Your company address")
     need("company", "email", "Your email or phone", ok=bool(c.get("email") or c.get("phone")))
     need("details", "buyerCompany", "Buyer company name")
+    if pr["term"] in ("FCA", "FAS", "FOB"):
+        need("details", "portLoading", "Port of loading (named place for your Incoterm)")
+    elif pr["term"] != "EXW":
+        need("details", "portDischarge", "Port of discharge (named place for your Incoterm)")
+    have = {m["key"] for m in out}
     if dtype in ("proforma", "commercial"):
         need("details", "buyerAddress", "Buyer address")
-        need("details", "portLoading", "Port of loading")
-        need("details", "portDischarge", "Port of discharge")
+        if "portLoading" not in have:
+            need("details", "portLoading", "Port of loading")
+        if "portDischarge" not in have:
+            need("details", "portDischarge", "Port of discharge")
         need("company", "bankName", "Bank name")
         need("company", "accountNo", "Bank account number")
         need("company", "swift", "SWIFT code")
@@ -448,18 +461,19 @@ class CompanyIn(BaseModel):
 @router.get("/company")
 async def get_company(authorization: Optional[str] = Header(default=None),
                       x_trade_session: Optional[str] = Header(default=None)):
-    owner, _t = _owner(authorization, x_trade_session)
-    return {"company": await _company(owner)}
+    owner, otype = _owner(authorization, x_trade_session)
+    return {"company": await _company(owner, otype)}
 
 
 @router.put("/company")
 async def put_company(body: CompanyIn, authorization: Optional[str] = Header(default=None),
                       x_trade_session: Optional[str] = Header(default=None)):
-    owner, _t = _owner(authorization, x_trade_session)
+    owner, otype = _owner(authorization, x_trade_session)
+    await _company(owner, otype)
     patch = {k: str(v)[:600].strip() for k, v in (body.data or {}).items() if k in COMPANY_KEYS}
-    patch["updatedAt"] = _now().isoformat()
+    patch.update(updatedAt=_now().isoformat(), ownerType=otype)
     await CO.update_one({"_id": owner}, {"$set": patch}, upsert=True)
-    return {"company": await _company(owner)}
+    return {"company": await _company(owner, otype)}
 
 
 class DetailsIn(BaseModel):
@@ -469,8 +483,8 @@ class DetailsIn(BaseModel):
 @router.put("/{pid}/details")
 async def put_details(pid: str, body: DetailsIn, authorization: Optional[str] = Header(default=None),
                       x_trade_session: Optional[str] = Header(default=None)):
-    owner, _t = _owner(authorization, x_trade_session)
-    p = await _project(pid, owner)
+    owner, otype = _owner(authorization, x_trade_session)
+    p = await _project(pid, owner, otype)
     saved = p.get("docDetails") or {}
     for k, v in (body.data or {}).items():
         if k in DETAIL_KEYS:
@@ -479,9 +493,9 @@ async def put_details(pid: str, body: DetailsIn, authorization: Optional[str] = 
     return {"ok": True}
 
 
-async def _context(pid, owner):
-    p = await _project(pid, owner)
-    c = await _company(owner)
+async def _context(pid, owner, otype="uid"):
+    p = await _project(pid, owner, otype)
+    c = await _company(owner, otype)
     d = _details(p)
     d["buyerCountry"] = duty_engine.NAME_BY_CODE.get(p.get("importer"), d["buyerCountry"])
     return p, c, d, _pricing(p, d)
@@ -491,7 +505,7 @@ async def _context(pid, owner):
 async def doc_state(pid: str, region: str = "INTL", authorization: Optional[str] = Header(default=None),
                     x_trade_session: Optional[str] = Header(default=None)):
     owner, otype = _owner(authorization, x_trade_session)
-    p, c, d, pr = await _context(pid, owner)
+    p, c, d, pr = await _context(pid, owner, otype)
     return {"company": c, "details": d, "pricing": pr, "isIndia": p.get("exporter") == INDIA,
             "hasQuote": bool(p.get("lastQuote")),
             "missing": {t: _missing(t, p, c, d, pr) for t in TYPES},
@@ -504,8 +518,8 @@ async def preview(pid: str, type: str = "quotation", authorization: Optional[str
                   x_trade_session: Optional[str] = Header(default=None)):
     if type not in TYPES:
         raise HTTPException(400, "Unknown document")
-    owner, _t = _owner(authorization, x_trade_session)
-    p, c, d, pr = await _context(pid, owner)
+    owner, otype = _owner(authorization, x_trade_session)
+    p, c, d, pr = await _context(pid, owner, otype)
     blocks = build_blocks(type, p, c, d, pr, await _logo(c))
     pages = render.preview_pages(blocks)
     return {"pages": ["data:image/png;base64," + base64.b64encode(b).decode() for b in pages]}
@@ -537,6 +551,8 @@ async def unlock_quotation(pid: str, body: UnlockIn, authorization: Optional[str
         if claim.modified_count != 1:
             raise HTTPException(402, "Payment already used")
         via = "paid"
+        await GR.update_one({"_id": gid}, {"$setOnInsert": {"owner": owner, "projectId": pid, "type": "quotation",
+                                                             "via": via, "at": _now().isoformat()}}, upsert=True)
         inv = await _make_invoice(owner, tx["amount"], tx["currency"], f"Quotation - {p.get('title')}")
         did = uuid.uuid4().hex
         await DL.insert_one({"_id": did, "id": did, "owner": owner, "projectId": pid, "docType": "quotation",
