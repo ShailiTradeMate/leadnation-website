@@ -741,6 +741,41 @@ async def engine_history(limit: int = 40, _: dict = Depends(require_admin)):
     return {"history": [{k: v for k, v in r.items() if k != "_id"} | {"id": r["_id"]} for r in rows]}
 
 
+@admin_router.get("/engine/growth")
+async def engine_growth(days: int = 90, _: dict = Depends(require_admin)):
+    """Day-by-day buyer count from the cycle log — proves whether the base ever shrank."""
+    since = (datetime.now(timezone.utc) - timedelta(days=max(1, min(days, 365)))).isoformat()
+    cycles = await db.vbie_cycles.find({"at": {"$gte": since}}).sort("at", 1).to_list(1000)
+    points, prev = [], None
+    for c in cycles:
+        active = c.get("active_buyers")
+        if active is None:
+            continue
+        dd = c.get("dedupe") or {}
+        points.append({
+            "at": c.get("at"), "active": active,
+            "new24h": c.get("new_buyers_24h") or 0,
+            "merged": dd.get("merged") or 0, "hardDeleted": dd.get("hard_deleted") or 0,
+            "net": None if prev is None else active - prev,
+        })
+        prev = active
+    drops = [p for p in points if (p["net"] or 0) < 0]
+    oldest = await db.vbie_cycles.find({}).sort("at", 1).limit(1).to_list(1)
+    return {
+        "days": days,
+        "points": points,
+        "first": points[0]["active"] if points else None,
+        "latest": points[-1]["active"] if points else None,
+        "added": (points[-1]["active"] - points[0]["active"]) if len(points) > 1 else 0,
+        "daysWithLoss": len(drops),
+        "losses": drops[-10:],
+        "logRetention": {"cyclesStored": await db.vbie_cycles.count_documents({}),
+                         "oldestCycle": oldest[0].get("at") if oldest else None,
+                         "jobRunsStored": await db.vbie_job_history.count_documents({}),
+                         "archivedDuplicates": await db.vbie_archive.count_documents({})},
+    }
+
+
 @admin_router.get("/engine/checkpoints")
 async def engine_checkpoints(_: dict = Depends(require_admin)):
     rows = await db.vbie_checkpoints.find({}).to_list(100)

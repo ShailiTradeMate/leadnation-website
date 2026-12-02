@@ -26,6 +26,7 @@ export default function BuyersManager() {
   const [history, setHistory] = useState([]);
   const [checkpoints, setCheckpoints] = useState([]);
   const [phases, setPhases] = useState(null);
+  const [growth, setGrowth] = useState(null);
   const [directoryVersion, setDirectoryVersion] = useState(0);
 
   const loadList = async () => {
@@ -42,6 +43,7 @@ export default function BuyersManager() {
     adminApi.get(`/buyers/admin/engine/history`).then((r) => setHistory(r.data.history || [])).catch(() => {});
     adminApi.get(`/buyers/admin/engine/checkpoints`).then((r) => setCheckpoints(r.data.checkpoints || [])).catch(() => {});
     adminApi.get(`/buyers/admin/bulk/phases`).then((r) => setPhases(r.data)).catch(() => {});
+    adminApi.get(`/buyers/admin/engine/growth?days=90`).then((r) => setGrowth(r.data)).catch(() => {});
   };
   const runAudit = async () => {
     setBusy(true);
@@ -195,6 +197,39 @@ export default function BuyersManager() {
                     <span>{c.changes != null ? `${c.changes} changes` : ""} {c.brain?.updated != null ? `· ${c.brain.updated} scored` : ""}</span>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+          {growth?.points?.length > 0 && (
+            <div className="mt-4" data-testid="buyer-growth-panel">
+              <div className="flex items-baseline justify-between mb-2">
+                <div className="text-[10px] uppercase tracking-widest text-slate-400">Buyer base · last 90 days</div>
+                <div className="text-[11px] text-slate-400" data-testid="buyer-growth-summary">
+                  {growth.first?.toLocaleString()} → <span className="text-white font-semibold">{growth.latest?.toLocaleString()}</span>
+                  <span className={growth.added >= 0 ? "text-emerald-300 ml-2" : "text-rose-300 ml-2"}>
+                    {growth.added >= 0 ? "+" : ""}{growth.added?.toLocaleString()}
+                  </span>
+                  <span className="text-slate-500 ml-2" data-testid="buyer-growth-losses">
+                    · {growth.daysWithLoss === 0 ? "no day lost buyers" : `${growth.daysWithLoss} day(s) with a net loss`}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-end gap-[3px] h-16" data-testid="buyer-growth-chart">
+                {growth.points.slice(-45).map((p, i, arr) => {
+                  const max = Math.max(...arr.map((x) => x.active)) || 1;
+                  const min = Math.min(...arr.map((x) => x.active));
+                  const h = 12 + ((p.active - min) / Math.max(max - min, 1)) * 52;
+                  return (
+                    <div key={p.at || i} title={`${new Date(p.at).toLocaleDateString()} · ${p.active.toLocaleString()} buyers · ${p.net ?? 0 >= 0 ? "+" : ""}${p.net ?? 0} net`}
+                      style={{ height: `${h}px` }}
+                      className={`flex-1 rounded-t-sm transition-colors ${(p.net || 0) < 0 ? "bg-rose-400/70" : "bg-cyan-400/50 hover:bg-cyan-300/80"}`} />
+                  );
+                })}
+              </div>
+              <div className="text-[10px] text-slate-500 mt-2">
+                Cycle log kept since {growth.logRetention?.oldestCycle ? new Date(growth.logRetention.oldestCycle).toLocaleDateString() : "—"} ·
+                {" "}{growth.logRetention?.cyclesStored} cycles · {growth.logRetention?.jobRunsStored} job runs ·
+                {" "}{growth.logRetention?.archivedDuplicates} merged duplicates archived (never silently dropped)
               </div>
             </div>
           )}
