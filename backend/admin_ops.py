@@ -15,6 +15,7 @@ import logging
 import os
 from datetime import datetime, timezone, timedelta
 from typing import Optional
+from urllib.parse import quote
 
 import requests
 from fastapi import APIRouter, Depends, Header, HTTPException, UploadFile, File, Form
@@ -26,6 +27,7 @@ from subadmin import require_staff, require_perm, has_perm
 from brain import profile_brain
 import emailer
 import storage
+import wa_templates
 
 router = APIRouter(prefix="/admin")
 log = logging.getLogger("admin_ops")
@@ -437,8 +439,104 @@ async def add_note(uid: str, body: NoteIn, actor: dict = Depends(require_perm("u
     return {"ok": True, "note": _clean(doc)}
 
 
-# ================= C3 — Payments & subscriptions =================
-@router.get("/users/{uid}/payments")
+# ================= Verified-Buyer nudge (email + WhatsApp) =================
+NUDGES = db.verification_nudges
+SITE_URL = os.environ.get("PUBLIC_SITE_URL", "https://vametra.com").rstrip("/")
+
+
+def _wa_number(raw) -> str:
+    """E.164 digits for wa.me — a bare 10-digit Indian mobile gets the 91 prefix."""
+    d = "".join(ch for ch in str(raw or "") if ch.isdigit())
+    if len(d) == 10:
+        d = "91" + d
+    return d if len(d) >= 11 else ""
+
+
+async def _nudge_ctx(uid: str, actor: dict, note: Optional[str] = None):
+    user, sub, ov = await _resolve(uid, actor)
+    pr = await db.profiles.find_one({"uid": uid}) or {}
+    products = _pick(sub.get("products"), ov.get("products"), user.get("products"), pr.get("products")) or []
+    if isinstance(products, str):
+        products = [products]
+    email = _pick(user.get("email"), sub.get("email"), ov.get("email"), pr.get("email"))
+    phone = _pick(user.get("mobile"), user.get("mobile_number"), sub.get("mobile"), ov.get("mobile"), pr.get("mobile"))
+    ctx = {
+        "uid": uid,
+        "name": _pick(user.get("full_name"), user.get("name"), sub.get("name"), ov.get("name"), pr.get("name"), "there"),
+        "customerId": _pick(user.get("customer_id"), sub.get("customer_id"), pr.get("customer_id")) or "",
+        "email": email, "phone": phone,
+        "company": _pick(sub.get("company_name"), (ov.get("company_details") or {}).get("company_name"),
+                         (pr.get("company_details") or {}).get("company_name")) or "",
+        "products": ", ".join(products),
+        "status": sub.get("status") if sub else "not_applied",
+        "senderName": actor.get("name") or "Team Vametra AI",
+        "waNumber": "+91 8275869112",
+        "note": (note or "").strip() or None,
+    }
+    wa_text = await wa_templates.render("verify_nudge", {
+        "name": ctx["name"],
+        "customer_id": ctx["customerId"], "ca_name": ctx["senderName"],
+        "product": ctx["products"], "company": ctx["company"],
+        "email": ctx["email"], "phone": ctx["phone"],
+        "verify_link": f"{SITE_URL}/verify", "account_link": f"{SITE_URL}/account",
+        "message": ctx["note"] or "",
+    })
+    wa_digits = _wa_number(phone)
+    ctx["whatsapp"] = {
+        "text": wa_text,
+        "phone": phone,
+        "link": f"https://wa.me/{wa_digits}?text={quote(wa_text)}" if wa_digits else "",
+    }
+    return user, sub, ctx
+
+
+@router.get("/users/{uid}/nudge")
+async def nudge_preview(uid: str, note: Optional[str] = None,
+                        actor: dict = Depends(require_perm("users.contact"))):
+    """Preview the Verified-Buyer nudge (WhatsApp text + link, email recipient) + history."""
+    _, _, ctx = await _nudge_ctx(uid, actor, note)
+    history = [_clean(r) for r in await NUDGES.find({"uid": uid}).sort("at", -1).to_list(20)]
+    subject, html = emailer.BUILDERS["verify_nudge"](ctx)
+    return {"customer": {k: ctx[k] for k in ("name", "customerId", "email", "phone", "company", "products", "status")},
+            "whatsapp": ctx["whatsapp"],
+            "email": {"to": ctx["email"], "cc": emailer.ADMIN_EMAIL or None, "subject": subject, "html": html},
+            "history": history}
+
+
+class NudgeIn(BaseModel):
+    channel: Literal["email", "whatsapp", "both"] = "both"
+    note: Optional[str] = None
+
+
+@router.post("/users/{uid}/nudge")
+async def send_nudge(uid: str, body: NudgeIn, actor: dict = Depends(require_perm("users.contact"))):
+    """Send the Verified-Buyer nudge email (admin in CC) and/or log the WhatsApp hand-off."""
+    _, _, ctx = await _nudge_ctx(uid, actor, body.note)
+    email_res = None
+    if body.channel in ("email", "both"):
+        if not ctx["email"]:
+            raise HTTPException(400, "This customer has no email address on file.")
+        cc = [emailer.ADMIN_EMAIL] if emailer.ADMIN_EMAIL else None
+        email_res = await emailer.send("verify_nudge", ctx["email"], ctx, cc=cc,
+                                      reply_to=emailer.ADMIN_EMAIL or None)
+        if not email_res.get("sent"):
+            raise HTTPException(400, f"Email could not be sent: {email_res.get('error') or email_res.get('reason')}")
+    if body.channel in ("whatsapp", "both") and not ctx["whatsapp"]["link"]:
+        raise HTTPException(400, "This customer has no usable mobile number for WhatsApp.")
+    doc = {"_id": uuid.uuid4().hex, "uid": uid, "customerId": ctx["customerId"],
+           "channel": body.channel, "note": ctx["note"], "email": ctx["email"], "phone": ctx["phone"],
+           "by": actor.get("name"), "role": actor.get("role"), "at": _now(),
+           "emailResult": email_res, "whatsappText": ctx["whatsapp"]["text"] if body.channel != "email" else None}
+    await NUDGES.insert_one(dict(doc))
+    await NOTES.insert_one({"_id": uuid.uuid4().hex, "uid": uid,
+                            "channel": "whatsapp" if body.channel == "whatsapp" else "email",
+                            "note": f"Verified Buyer nudge sent ({body.channel})" + (f": {ctx['note']}" if ctx["note"] else ""),
+                            "by": actor.get("name"), "role": actor.get("role"), "at": _now()})
+    await _audit(actor, "verify.nudge", uid, {"channel": body.channel})
+    return {"ok": True, "email": email_res, "whatsapp": ctx["whatsapp"], "nudge": _clean(doc)}
+
+
+# ================= C3 — Payments & subscriptions =================@router.get("/users/{uid}/payments")
 async def user_payments(uid: str, actor: dict = Depends(require_perm("payments.view"))):
     user, sub, ov = await _resolve(uid, actor)
     keys = [k for k in {uid, user.get("customer_id"), sub.get("customer_id")} if k]

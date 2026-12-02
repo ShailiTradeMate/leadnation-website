@@ -466,6 +466,36 @@ def _service_request_body(c: dict, greeting: bool = True) -> str:
 
 
 BUILDERS.update({
+    # ---- Nudge a registered customer to apply for Verified Buyer ----
+    "verify_nudge": lambda c: (
+        "Get your Vametra AI Verified Buyer badge — your profile is one step away",
+        _shell("You're one step from Verified Buyer status ✅",
+               f"<p>Hi {c.get('name','there')},</p>"
+               f"<p>Thank you for joining {BRAND}"
+               + (f" (Customer ID <b>{c.get('customerId')}</b>)" if c.get("customerId") else "")
+               + ". Your account is active, but your <b>Verified Buyer</b> application is still pending — "
+                 "it takes about 5 minutes and unlocks the parts of the platform that bring you trade partners.</p>"
+               + (f"<div style=\"margin:16px 0;padding:14px 16px;border-left:3px solid #00C2FF;background:#0f1631;"
+                  f"border-radius:0 12px 12px 0;white-space:pre-wrap;line-height:1.6;\">{_esc(c.get('note'))}</div>"
+                  if c.get("note") else "")
+               + "<p style='margin-top:16px'><b>What you get once verified</b></p>"
+               + _benefits_ul([
+                   "A Verified Buyer badge and a Buyer ID (GEID) on your public profile",
+                   "Visibility to subscribed importers, exporters and suppliers searching your products",
+                   "Your verified contact details shared only with genuine, subscribed trade partners",
+                   "Priority support from the Vametra AI trade desk and your dedicated CA",
+                   "Trust signals that shorten negotiations — buyers deal faster with verified companies",
+               ])
+               + "<p style='margin-top:14px'><b>What you need to keep handy:</b> a business document "
+                 "(GST / IEC / Udyam / incorporation certificate), your company details and a quick selfie "
+                 "for the liveness check.</p>"
+               + f"<p style='margin-top:14px'>Apply here: <a href=\"{SITE}/verify\" style=\"color:#00C2FF;\">{SITE}/verify</a>"
+                 f" &nbsp;·&nbsp; Your account: <a href=\"{SITE}/account\" style=\"color:#00C2FF;\">{SITE}/account</a></p>"
+               + f"<p style='margin-top:14px'>Need help? Just reply to this email"
+               + (f" or WhatsApp us on {c.get('waNumber')}" if c.get("waNumber") else "")
+               + ". — "
+               + (c.get("senderName") or "Team Vametra AI") + "</p>",
+               "Apply for Verified Buyer", f"{SITE}/verify")),
     # ---- New customer signed up (admin alert) ----
     "new_signup": lambda c: (
         f"[Vametra AI] New customer · {c.get('customerId','')} · {c.get('company') if c.get('company') not in (None, '', '—') else c.get('email','')}",

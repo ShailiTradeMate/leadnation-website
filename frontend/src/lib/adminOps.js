@@ -18,6 +18,8 @@ export const adminOps = {
   exportUser: (uid) => staffApi.get(`/admin/users/${uid}/export`).then((r) => r.data),
   testFlag: (uid, payload) => staffApi.post(`/admin/users/${uid}/test-flag`, payload).then((r) => r.data),
   activity: (uid) => staffApi.get(`/admin/users/${uid}/activity`).then((r) => r.data),
+  nudgePreview: (uid, note) => staffApi.get(`/admin/users/${uid}/nudge`, { params: note ? { note } : {} }).then((r) => r.data),
+  sendNudge: (uid, payload) => staffApi.post(`/admin/users/${uid}/nudge`, payload, { timeout: 60000 }).then((r) => r.data),
   fullProfile: (uid) => staffApi.get(`/admin/users/${uid}/profile`).then((r) => r.data),
   uploadDocument: (uid, file, kind, label) => {
     const fd = new FormData();

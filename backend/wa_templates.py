@@ -13,7 +13,8 @@ from firebase_auth import optional_user
 router = APIRouter()
 
 PLACEHOLDERS = ["name", "customer_id", "phone", "email", "service", "request_id",
-                "company", "product", "tool", "cha", "port", "page", "ca_name", "message", "documents"]
+                "company", "product", "tool", "cha", "port", "page", "ca_name", "message", "documents",
+                "verify_link", "account_link"]
 
 DEFAULTS = {
     "general": {
@@ -123,6 +124,24 @@ DEFAULTS = {
             "The same has been emailed to {{email}}. Reply here if you need anything else."
         ),
     },
+    "verify_nudge": {
+        "label": "Nudge a customer to apply for Verified Buyer",
+        "where": "Nudge button on the user record in Admin / CA → Users",
+        "template": (
+            "Hi {{name}}, this is {{ca_name}} from Vametra AI.\n\n"
+            "Your Vametra AI account (ID {{customer_id}}) is active, but your *Verified Buyer* "
+            "application is still pending — it takes about 5 minutes.\n\n"
+            "Once verified you get:\n"
+            "• A Verified Buyer badge + Buyer ID on your profile\n"
+            "• Visibility to subscribed importers, exporters and suppliers looking for {{product}}\n"
+            "• Your contact details shared only with genuine subscribed trade partners\n"
+            "• Priority support from our trade desk\n\n"
+            "Apply here: {{verify_link}}\n"
+            "Your account: {{account_link}}\n\n"
+            "Keep handy: a business document (GST / IEC / Udyam), company details and a quick selfie.\n"
+            "{{message}}"
+        ),
+    },
 }
 
 
@@ -207,6 +226,20 @@ async def admin_clicks(limit: int = 100, _: bool = Depends(require_admin)):
 async def _overrides() -> dict:
     rows = await db.wa_templates.find({}, {"_id": 0}).to_list(100)
     return {r["key"]: r for r in rows}
+
+
+async def render(key: str, variables: dict) -> str:
+    """Server-side render of an (admin-editable) template. Lines whose placeholders
+    are all empty are dropped, so the message never shows blanks."""
+    ov = await db.wa_templates.find_one({"key": key}, {"_id": 0}) or {}
+    tpl = ov.get("template") or (DEFAULTS.get(key) or {}).get("template") or ""
+    out = []
+    for line in tpl.split("\n"):
+        keys = re.findall(r"\{\{(\w+)\}\}", line)
+        if keys and not any(variables.get(k) for k in keys):
+            continue
+        out.append(re.sub(r"\{\{(\w+)\}\}", lambda m: str(variables.get(m.group(1)) or ""), line))
+    return "\n".join(out).strip()
 
 
 @router.get("/whatsapp/templates")

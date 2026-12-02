@@ -5,8 +5,9 @@ import ContactModal from "./ContactModal";
 import PaymentsModal from "./PaymentsModal";
 import DocumentsModal from "./DocumentsModal";
 import DeleteModal from "./DeleteModal";
+import NudgeModal from "./NudgeModal";
 import { adminOps } from "@/lib/adminOps";
-import { Gavel, PencilSimple, Phone, CreditCard, FileArrowUp, Trash, DownloadSimple, TestTube } from "@phosphor-icons/react";
+import { Gavel, PencilSimple, Phone, CreditCard, FileArrowUp, Trash, DownloadSimple, TestTube, SealCheck } from "@phosphor-icons/react";
 
 const Btn = ({ I, label, onClick, testid, danger, disabled }) => (
   <button data-testid={testid} onClick={onClick} disabled={disabled}
@@ -69,6 +70,10 @@ export default function ActionBar({ u, perms, isMain, onRefresh }) {
         )}
         <Btn I={Trash} danger testid={`action-delete-${u.uid}`} onClick={() => setModal("delete")}
           label={isMain ? "Hard delete" : "Request hard delete"} />
+        {can("users.contact") && !u.applied && (
+          <Btn I={SealCheck} label="Nudge to get verified" testid={`action-nudge-${u.uid}`}
+            onClick={() => setModal("nudge")} />
+        )}
       </div>
 
       {msg && <div className="mt-2 text-[11px] text-cyan-300" data-testid={`action-msg-${u.uid}`}>{msg}</div>}
@@ -90,6 +95,7 @@ export default function ActionBar({ u, perms, isMain, onRefresh }) {
       {modal === "payments" && <PaymentsModal u={u} onClose={close} />}
       {modal === "documents" && <DocumentsModal u={u} onClose={close} onDone={done} />}
       {modal === "delete" && <DeleteModal u={u} isMain={isMain} onClose={close} onDone={done} />}
+      {modal === "nudge" && <NudgeModal u={u} onClose={close} onDone={done} />}
     </div>
   );
 }
