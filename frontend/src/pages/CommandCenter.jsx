@@ -175,8 +175,13 @@ export default function CommandCenter() {
   const [compLoading, setCompLoading] = useState(false);
   const cur = P.current;
   const [visited, setVisited] = useState([]);
-  useEffect(() => { setVisited([]); }, [cur?.id]);
-  useEffect(() => { if (cur?.lastQuote) setVisited((v) => (v.includes(module) ? v : [...v, module])); }, [module, cur?.lastQuote]); // eslint-disable-line
+  const guideStore = cur?.id ? `cc_guide_done_${cur.id}` : null;
+  const markDone = useCallback((k) => setVisited((v) => {
+    if (v.includes(k)) return v;
+    const n = [...v, k]; if (guideStore) localStorage.setItem(guideStore, JSON.stringify(n)); return n;
+  }), [guideStore]);
+  useEffect(() => { try { setVisited(guideStore ? JSON.parse(localStorage.getItem(guideStore) || "[]") : []); } catch (_) { setVisited([]); } }, [guideStore]);
+  useEffect(() => { if (cur?.lastQuote && (module === "market" || module === "buyers")) markDone(module); }, [module, cur?.lastQuote, markDone]); // eslint-disable-line
   const guideStep = nextGuideStep(!!cur?.lastQuote, visited);
   const guideKey = GUIDE_STEPS[guideStep]?.key;
 
@@ -235,7 +240,7 @@ export default function CommandCenter() {
               {module === "routes" && <Routes cur={cur} />}
               {module === "risk" && <Risk cur={cur} />}
               {module === "buyers" && <Buyers cur={cur} />}
-              {module === "reports" && <Reports P={P} cur={cur} compliance={compliance} />}
+              {module === "reports" && <Reports P={P} cur={cur} compliance={compliance} onDownloaded={() => markDone("reports")} />}
               {module === "brain" && <BrainModule cur={cur} P={P} />}
               {module === "settings" && <Settings P={P} cur={cur} />}
             </main>
@@ -299,6 +304,7 @@ function TopBar({ P, cur, openPalette }) {
 function StartScreen({ P }) {
   const [f, setF] = useState({ title: "", product: "", hs: "", exporter: "356", importer: "842" });
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
   const [sugg, setSugg] = useState([]);
   const [openSugg, setOpenSugg] = useState(false);
   const lastPick = useRef("");
@@ -313,8 +319,10 @@ function StartScreen({ P }) {
   }, [f.product]);
   const pickProduct = (s) => { lastPick.current = s.description; setF((x) => ({ ...x, product: s.description, hs: s.hs6 })); setSugg([]); setOpenSugg(false); };
   const create = async () => {
-    setBusy(true);
+    if (!f.product.trim()) { setErr("Please type the product you want to sell first."); return; }
+    setBusy(true); setErr("");
     try { await P.createProject({ ...f, title: f.title || `${f.product || "New"} · trade project`, stage: "Created" }); }
+    catch (_) { setErr("We could not start your deal just now. Please check your connection and try again."); }
     finally { setBusy(false); }
   };
   return (
@@ -354,6 +362,7 @@ function StartScreen({ P }) {
             <LaneCountrySelect testId="cc-new-importer" className={`${inputCls} mt-1`} value={f.importer} onChange={(e) => setF({ ...f, importer: e.target.value })} /></label>
         </div>
         <button data-testid="cc-create-btn" onClick={create} disabled={busy} className="btn-primary mt-4 disabled:opacity-50">{busy ? <CircleNotch size={16} className="animate-spin" /> : <ArrowRight size={16} weight="bold" className="guide-nudge-x" />} Next: add my costs</button>
+        {err && <div role="alert" data-testid="cc-create-error" className="text-sm text-rose-300 mt-3">{err}</div>}
       </div>
 
       {P.projects.length > 0 && (
@@ -649,7 +658,7 @@ function Risk({ cur }) {
 
 function Buyers() { return <CommandBuyers />; }
 
-function Reports({ P, cur, compliance }) {
+function Reports({ P, cur, compliance, onDownloaded }) {
   const q = cur.lastQuote;
   const versions = cur.versions || [];
   const { isAuthed } = useAuth();
@@ -679,6 +688,7 @@ function Reports({ P, cur, compliance }) {
         await api.post("/downloads/record", { projectId: cur.id, projectTitle: cur.title, region }, s());
         trackEvent(EVENTS.PDF_REPORT_DOWNLOADED, { region, free: chk.freeAvailable, subscription: chk.hasSubscription });
         window.print();
+        onDownloaded?.();
       } else {
         setGate({ mode: "pay", price: chk.price, currency: chk.currency, region: chk.region });
         trackEvent(EVENTS.PDF_REPORT_CREATED, { region, gated: true });

@@ -51,6 +51,12 @@ export default function CommandCenterReport({ project, compliance, session }) {
     })();
   }, [p.id, session]);
 
+  const [buyers, setBuyers] = useState([]);
+  const destName = q.importer?.name;
+  useEffect(() => {
+    if (!destName) { setBuyers([]); return; }
+    api.get("/buyers/search", { params: { country: destName, limit: 12 } }).then((r) => setBuyers(r.data.buyers || [])).catch(() => setBuyers([]));
+  }, [destName]);
   const scores = vol2.scores;
   const decision = vol2.decision;
   const reportId = `LN-TCC-${(p.id || "0000").slice(0, 6).toUpperCase()}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
@@ -81,7 +87,7 @@ export default function CommandCenterReport({ project, compliance, session }) {
 
         {/* KPI summary */}
         <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-          {[["FOB value", q.fob?.total], ["CIF value", q.cif?.total], [`Landed (${q.importer?.name || ""})`, dest.landed], [`Selling (${q.pricing?.marginPct || 0}% margin)`, q.pricing?.selling]].map(([l, v], i) => (
+          {[["FOB value", q.fob?.total], ["CIF value", q.cif?.total], [`Landed (${q.importer?.name || ""})`, dest.landed], [`Selling (${q.pricing?.marginPct || 0}% margin)`, q.pricing?.selling], [(q.pricing?.profit || 0) < 0 ? "Your loss" : "Your profit", q.pricing?.profit]].map(([l, v], i) => (
             <div key={i} style={{ flex: 1, border: "1px solid #cbd5e1", borderRadius: 8, padding: 8 }}>
               <div style={{ fontSize: 9, textTransform: "uppercase", color: "#64748b" }}>{l}</div>
               <div style={{ fontSize: 16, fontWeight: 800 }}>{fmt(v, tc)}</div>
@@ -117,6 +123,18 @@ export default function CommandCenterReport({ project, compliance, session }) {
                 </tr>))}</tbody>
             </table>
           </>
+        )}
+
+        {buyers.length > 0 && (
+          <div style={{ marginTop: 14, pageBreakInside: "avoid" }}>
+            <h3 style={{ fontSize: 14 }}>Verified Buyers — {destName}</h3>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead><tr><th style={th}>Buyer</th><th style={th}>City</th><th style={th}>Sector</th><th style={{ ...th, textAlign: "right" }}>Trust</th></tr></thead>
+              <tbody>{buyers.map((b) => (
+                <tr key={b.geid}><td style={td}>{b.display_name || b.legal_name}</td><td style={td}>{b.city || "—"}</td><td style={td}>{b.sector || "—"}</td><td style={{ ...td, textAlign: "right" }}>{b.trust?.band || "—"}</td></tr>))}</tbody>
+            </table>
+            <div style={{ fontSize: 10, color: "#64748b", marginTop: 4 }}>Open any buyer on vametra.com/buyers for full profile and contact details.</div>
+          </div>
         )}
 
         {/* Compliance report (per destination country) */}

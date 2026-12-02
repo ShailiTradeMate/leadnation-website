@@ -279,3 +279,12 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 
 ## 2026-12-02 Email verification no longer forced
 - Owner's instruction: do not force email verification for now. Removed the automatic Firebase verification email on sign-up (`AuthContext.signup`) and the "Verify your email to unlock everything" warning on the legacy account panel (now "Not verified · optional"). Confirmed there is **no email-verification gate** anywhere in the backend, the live account page, `/verify` (Verified Buyer application) or the tools. `resendVerification()` is still available for the day the rule is switched on.
+
+## 2026-12-02 — Command Center clarity pass
+- Home + /command-center start screen rewritten in plain language ("Know your export price and profit before you quote a buyer"); name kept, subtitle "Your export price & profit calculator"; 3 benefit cards; 3-step strip with animated arrows (`components/CommandGuide.jsx`).
+- Workspace `NextStepGuide`: 4 steps (costs → price/profit & markets → buyers → download quote), animated arrows, glowing "Next" badge on sidebar, progress saved per deal in localStorage (`cc_guide_done_<id>`); step 4 completes only after an actual PDF export.
+- PDF report now includes profit/loss and a verified-buyers table for the destination country (when buyers exist there).
+- Start screen shows a visible error if a deal cannot be created.
+- Testing: /app/.emergent/testing/reports/iteration_1/run-report.json (67 review findings; 4 guide-related fixed).
+- OPEN (P0 security): legacy `X-Admin-Token` equals the source default and authorises admin APIs incl. bulk buyer delete — rotate/remove. Also: JWT_SECRET fallback, seeded sub-admin passwords, unauthenticated verification file links.
+- OPEN (costing accuracy): buyer landed cost uses pre-margin CIF; missing tariff treated as 0% duty; "Margin %" is applied as markup.
