@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { trackEvent, EVENTS } from "@/lib/analytics";
 import CommandCenterReport from "@/components/CommandCenterReport";
 import { CommandBuyers } from "@/components/CommandBuyers";
+import { NextStepGuide, HowItWorks, GUIDE_STEPS, nextGuideStep } from "@/components/CommandGuide";
 import {
   Lightning, Gauge, Stack, ChartBar, ShieldCheck, FileText, Truck, Warning,
   UsersThree, Brain, Gear, Plus, PushPin, Copy, Trash, ArrowRight,
@@ -173,6 +174,11 @@ export default function CommandCenter() {
   const [compliance, setCompliance] = useState(null);
   const [compLoading, setCompLoading] = useState(false);
   const cur = P.current;
+  const [visited, setVisited] = useState([]);
+  useEffect(() => { setVisited([]); }, [cur?.id]);
+  useEffect(() => { if (cur?.lastQuote) setVisited((v) => (v.includes(module) ? v : [...v, module])); }, [module, cur?.lastQuote]); // eslint-disable-line
+  const guideStep = nextGuideStep(!!cur?.lastQuote, visited);
+  const guideKey = GUIDE_STEPS[guideStep]?.key;
 
   useEffect(() => { trackEvent(EVENTS.COMMAND_CENTER_OPENED); }, []);
 
@@ -195,7 +201,7 @@ export default function CommandCenter() {
 
   return (
     <>
-      <SEO title="Trade Command Center · Workspace · Vametra AI" description="Your stateful global-trade workspace — one Trade Project, one Brain, every module connected." path="/command-center" />
+      <SEO title="Trade Command Center · Export Price & Profit Calculator · Vametra AI" description="Work out your FOB and CIF price, your profit and a buyer-ready quote for any product and country." path="/command-center" />
       <CommandCenterReport project={cur} compliance={compliance} session={P.session} />
       {palette && <CommandPalette P={P} setModule={setModule} close={() => setPalette(false)} />}
 
@@ -210,14 +216,16 @@ export default function CommandCenter() {
               <div className="glass rounded-3xl p-2 lg:sticky lg:top-4 flex lg:flex-col gap-1 overflow-x-auto">
                 {MODULES.map(([k, label, I]) => (
                   <button key={k} data-testid={`cc-mod-${k}`} title={label} onClick={() => setModule(k)}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all ${module === k ? "bg-cyan-500/15 text-cyan-200 border border-cyan-400/30" : "text-slate-300 hover:bg-white/5"}`}>
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all ${module === k ? "bg-cyan-500/15 text-cyan-200 border border-cyan-400/30" : k === guideKey ? "text-cyan-100 border border-cyan-400/50 guide-glow" : "text-slate-300 hover:bg-white/5"}`}>
                     <I size={16} weight="duotone" /> <span className="hidden lg:inline">{label}</span>
+                    {k === guideKey && module !== k && <span data-testid="cc-mod-next-badge" className="ml-auto text-[9px] font-bold uppercase tracking-wider text-cyan-300 inline-flex items-center gap-1">Next <ArrowRight size={10} weight="bold" className="guide-nudge-x" /></span>}
                   </button>
                 ))}
               </div>
             </aside>
             {/* CENTER */}
             <main className="col-span-12 lg:col-span-7 space-y-4" data-testid="cc-center">
+              <NextStepGuide step={guideStep} module={module} setModule={setModule} />
               {module === "overview" && <Overview P={P} cur={cur} compliance={compliance} setModule={setModule} />}
               {module === "costing" && <Costing P={P} cur={cur} />}
               {module === "market" && <Market cur={cur} />}
@@ -311,14 +319,17 @@ function StartScreen({ P }) {
   };
   return (
     <div className="max-w-5xl mx-auto px-6 py-12">
-      <SEO title="Trade Command Center · Vametra AI" description="Start a Trade Project — the stateful workspace for global trade." path="/command-center" />
+      <SEO title="Trade Command Center · Export Price & Profit Calculator · Vametra AI" description="Know your real export price and profit before you quote a buyer — FOB, CIF, profit and a ready-to-send quote." path="/command-center" />
       <div className="inline-flex items-center gap-2 text-xs font-mono-display tracking-[0.3em] uppercase text-cyan-300"><Lightning size={14} weight="duotone" /> Vametra AI Trade Command Center™</div>
-      <h1 className="font-display font-extrabold text-4xl sm:text-5xl mt-3 leading-[1.05]">Start a <span className="gradient-text">Trade Project.</span></h1>
-      <p className="text-slate-400 mt-3 max-w-2xl">Every calculation, quote, document and Brain conversation lives inside one persistent project — no re-entry, ever. Create one and the whole workspace knows your context.</p>
+      <div className="text-sm text-slate-300 mt-2" data-testid="cc-subtitle">Your export price &amp; profit calculator</div>
+      <h1 className="font-display font-extrabold text-4xl sm:text-5xl mt-3 leading-[1.05]">Know your export price and profit <span className="gradient-text">before you quote a buyer.</span></h1>
+      <p className="text-slate-400 mt-3 max-w-2xl">Tell us the product and the country. We work out your FOB and CIF value, what the buyer finally pays and how much you earn — then give you a quote you can download and send.</p>
+      <HowItWorks className="mt-6" />
+      <div className="mt-8 flex items-center gap-2 text-sm text-cyan-200 font-medium" data-testid="cc-start-here"><ArrowRight size={16} weight="bold" className="guide-nudge-x" /> Step 1 — start here: what are you selling, and to which country?</div>
 
-      <div className="glass-strong rounded-3xl p-6 mt-8" data-testid="cc-create-form">
+      <div className="glass-strong rounded-3xl p-6 mt-3 border border-cyan-400/30" data-testid="cc-create-form">
         <div className="grid sm:grid-cols-2 gap-3">
-          <label className="block sm:col-span-2"><span className="text-[11px] font-mono-display uppercase tracking-widest text-slate-400">Project name</span>
+          <label className="block sm:col-span-2"><span className="text-[11px] font-mono-display uppercase tracking-widest text-slate-400">Name this deal (optional)</span>
             <input data-testid="cc-new-title" className={`${inputCls} mt-1`} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Export Basmati Rice · India → UAE" /></label>
           <label className="block relative"><span className="text-[11px] font-mono-display uppercase tracking-widest text-slate-400">Product</span>
             <input data-testid="cc-new-product" className={`${inputCls} mt-1`} value={f.product} autoComplete="off"
@@ -342,12 +353,12 @@ function StartScreen({ P }) {
           <label className="block"><span className="text-[11px] font-mono-display uppercase tracking-widest text-slate-400">Import to</span>
             <LaneCountrySelect testId="cc-new-importer" className={`${inputCls} mt-1`} value={f.importer} onChange={(e) => setF({ ...f, importer: e.target.value })} /></label>
         </div>
-        <button data-testid="cc-create-btn" onClick={create} disabled={busy} className="btn-primary mt-4 disabled:opacity-50">{busy ? <CircleNotch size={16} className="animate-spin" /> : <Plus size={16} weight="bold" />} Create Trade Project</button>
+        <button data-testid="cc-create-btn" onClick={create} disabled={busy} className="btn-primary mt-4 disabled:opacity-50">{busy ? <CircleNotch size={16} className="animate-spin" /> : <ArrowRight size={16} weight="bold" className="guide-nudge-x" />} Next: add my costs</button>
       </div>
 
       {P.projects.length > 0 && (
         <div className="mt-8">
-          <div className="text-xs font-mono-display tracking-[0.2em] uppercase text-slate-400 mb-3">Your projects</div>
+          <div className="text-xs font-mono-display tracking-[0.2em] uppercase text-slate-400 mb-3">Your saved deals</div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3" data-testid="cc-projects-grid">
             {P.projects.map((p) => (
               <div key={p.id} data-testid={`cc-card-${p.id}`} className="glass rounded-2xl p-4 hover:border-cyan-400/30 transition-all">
@@ -506,8 +517,8 @@ function Costing({ P, cur }) {
         </div>
         <div className="mt-2 text-[11px] text-slate-400 inline-flex items-center gap-1"><Info size={12} className="text-cyan-300" /> {INCOTERM_INFO[cur.incoterm]}</div>
       </Card>
-      <Card title="Cost build-up — Ex-Works → FOB → CIF" icon={Stack} testid="cc-costing-inputs"
-        action={<button data-testid="cc-autofill" onClick={autofill} disabled={autoBusy} className="btn-ghost !py-1.5 !px-3 !text-xs disabled:opacity-50">{autoBusy ? <CircleNotch size={13} className="animate-spin" /> : <MagicWand size={13} weight="bold" />} Autofill with Brain</button>}>
+      <Card title="Your costs — factory to buyer's port" icon={Stack} testid="cc-costing-inputs"
+        action={<button data-testid="cc-autofill" onClick={autofill} disabled={autoBusy} className={`btn-ghost !py-1.5 !px-3 !text-xs disabled:opacity-50 ${!q && !autoBusy ? "guide-glow border-cyan-400/50" : ""}`}>{autoBusy ? <CircleNotch size={13} className="animate-spin" /> : <MagicWand size={13} weight="bold" />} Autofill with Brain</button>}>
         <div className="text-[11px] text-slate-400 mb-3 inline-flex items-center gap-1"><MagicWand size={12} className="text-cyan-300" /> Let the Brain estimate market rates, then tweak any field — all values are per {unitLabel}.</div>
         <div className="grid sm:grid-cols-2 gap-3">
           {COST_FIELDS.map(([k, label, info]) => (
@@ -524,12 +535,12 @@ function Costing({ P, cur }) {
         {P.quoteLoading && <div className="mt-3 text-xs text-slate-500 flex items-center gap-2"><CircleNotch size={14} className="animate-spin" /> Recomputing everything…</div>}
       </Card>
       {q && (
-        <Card title="Quote summary" icon={Lightning} testid="cc-costing-result">
+        <Card title="Your price & profit" icon={Lightning} testid="cc-costing-result">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <Kpi label="FOB" value={fmtCur(q.fob.total, tc)} explain="fob" quote={q} sub={fmtCur(q.currency.converted.fob.global, q.currency.global)} />
             <Kpi label="CIF" value={fmtCur(q.cif.total, tc)} explain="cif" quote={q} sub={fmtCur(q.currency.converted.cif.global, q.currency.global)} />
             <Kpi label={`Landed (${q.importer.name})`} value={fmtCur(q.destination.landed, tc)} explain="landed" quote={q} accent="text-emerald-300" sub={fmtCur(q.currency.converted.landed.global, q.currency.global)} />
-            <Kpi label="Selling" value={fmtCur(q.pricing.selling, tc)} explain="selling" quote={q} accent="text-violet-300" sub={`profit ${fmtCur(q.pricing.profit, tc)}`} />
+            <Kpi label="Selling price" value={fmtCur(q.pricing.selling, tc)} explain="selling" quote={q} accent="text-violet-300" sub={`your profit ${fmtCur(q.pricing.profit, tc)}`} />
           </div>
           <div className="mt-4 space-y-1" data-testid="cc-waterfall">
             {q.waterfall.map((w, i) => (
@@ -546,7 +557,7 @@ function Costing({ P, cur }) {
 
 function Market({ cur }) {
   const q = cur.lastQuote; const tc = cur.transactionCurrency;
-  if (!q) return <Empty msg="Build your costing first — market comparison uses your CIF." />;
+  if (!q) return <Empty msg="Add your costs first (step 1) — then we compare what buyers pay in each country." />;
   return (
     <Card title="Best markets — buyer landed cost" icon={ChartBar} testid="cc-market" action={<SourceBadge kind="live" />}>
       <div className="overflow-x-auto">

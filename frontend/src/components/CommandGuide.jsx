@@ -1,0 +1,95 @@
+import React, { useState } from "react";
+import { ArrowRight, ArrowDown, CheckCircle, X, Compass } from "@phosphor-icons/react";
+
+export const GUIDE_STEPS = [
+  { key: "costing", title: "Add your costs", hint: "Enter your product cost, packing and freight — or tap “Autofill with Brain” and we estimate them for you.", cta: "Go to costing" },
+  { key: "market", title: "See your price, profit and best market", hint: "Your FOB and CIF value and profit are ready. Now compare what a buyer pays in each country.", cta: "Compare markets" },
+  { key: "buyers", title: "Find buyers for this product", hint: "Browse verified importers that match your product and market.", cta: "See verified buyers" },
+  { key: "reports", title: "Download your quote", hint: "Get a branded PDF with your full price breakdown, ready to send to a buyer.", cta: "Download quote" },
+];
+
+export const nextGuideStep = (hasQuote, visited) => {
+  if (!hasQuote) return 0;
+  const i = GUIDE_STEPS.findIndex((s, n) => n > 0 && !visited.includes(s.key));
+  return i === -1 ? GUIDE_STEPS.length : i;
+};
+
+export const HOW_IT_WORKS = [
+  ["Pick product & country", "Tell us what you sell and where"],
+  ["Add your costs", "Or let the Brain estimate them"],
+  ["Get price, profit & quote", "FOB, CIF, profit and a PDF to send"],
+];
+
+export function HowItWorks({ className = "" }) {
+  return (
+    <div className={`flex flex-col sm:flex-row sm:items-stretch gap-2 ${className}`} data-testid="cc-how-it-works">
+      {HOW_IT_WORKS.map(([t, s], i) => (
+        <React.Fragment key={t}>
+          <div className="glass rounded-2xl px-4 py-3 flex-1 flex items-start gap-3">
+            <span className="shrink-0 w-7 h-7 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-sm font-bold flex items-center justify-center">{i + 1}</span>
+            <div>
+              <div className="font-display font-bold text-sm">{t}</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">{s}</div>
+            </div>
+          </div>
+          {i < HOW_IT_WORKS.length - 1 && (
+            <div className="flex items-center justify-center text-cyan-300" aria-hidden="true">
+              <ArrowRight size={20} weight="bold" className="hidden sm:block guide-nudge-x" />
+              <ArrowDown size={18} weight="bold" className="sm:hidden guide-nudge-y" />
+            </div>
+          )}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+export function NextStepGuide({ step, module, setModule }) {
+  const [hidden, setHidden] = useState(() => localStorage.getItem("cc_guide_hidden") === "1");
+  const hide = (v) => { setHidden(v); localStorage.setItem("cc_guide_hidden", v ? "1" : "0"); };
+  if (hidden) {
+    return (
+      <button data-testid="cc-guide-show" onClick={() => hide(false)} className="text-xs text-cyan-300 hover:text-cyan-200 inline-flex items-center gap-1.5">
+        <Compass size={14} weight="bold" /> Show step-by-step guide
+      </button>
+    );
+  }
+  const done = step >= GUIDE_STEPS.length;
+  const s = GUIDE_STEPS[step];
+  const onModule = !done && module === s.key;
+  return (
+    <div className="glass-strong rounded-3xl p-4 border border-cyan-400/40 guide-glow" data-testid="cc-guide">
+      <div className="flex items-center gap-1.5 flex-wrap" data-testid="cc-guide-steps">
+        {GUIDE_STEPS.map((g, i) => (
+          <React.Fragment key={g.key}>
+            <span className={`text-[11px] px-2.5 py-1 rounded-full whitespace-nowrap border ${i < step ? "text-emerald-300 border-emerald-400/30 bg-emerald-500/10" : i === step ? "text-cyan-100 border-cyan-400/60 bg-cyan-500/20 font-semibold" : "text-slate-500 border-white/10"}`}>
+              {i < step ? <CheckCircle size={11} weight="fill" className="inline mr-1" /> : `${i + 1}. `}{g.title}
+            </span>
+            {i < GUIDE_STEPS.length - 1 && <ArrowRight size={12} className={i === step - 1 ? "text-cyan-300 guide-nudge-x" : "text-slate-600"} />}
+          </React.Fragment>
+        ))}
+        <button data-testid="cc-guide-hide" onClick={() => hide(true)} title="Hide guide" className="ml-auto text-slate-500 hover:text-slate-300"><X size={14} weight="bold" /></button>
+      </div>
+      <div className="mt-3 flex items-center gap-3 flex-wrap">
+        {done ? (
+          <div className="text-sm text-emerald-300 flex items-center gap-2" data-testid="cc-guide-done"><CheckCircle size={18} weight="fill" /> All steps done — your quote is ready to share with buyers.</div>
+        ) : (
+          <>
+            <div className="flex-1 min-w-[220px]">
+              <div className="text-[11px] font-mono-display uppercase tracking-widest text-cyan-300">Next step · {step + 1} of {GUIDE_STEPS.length}</div>
+              <div className="font-display font-bold text-base mt-0.5" data-testid="cc-guide-title">{s.title}</div>
+              <div className="text-xs text-slate-300 mt-0.5">{s.hint}</div>
+            </div>
+            {onModule ? (
+              <span className="text-xs text-cyan-200 inline-flex items-center gap-1.5" data-testid="cc-guide-here"><ArrowDown size={16} weight="bold" className="guide-nudge-y" /> Do this just below</span>
+            ) : (
+              <button data-testid="cc-guide-next" onClick={() => setModule(s.key)} className="btn-primary !py-2.5">
+                {s.cta} <ArrowRight size={16} weight="bold" className="guide-nudge-x" />
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

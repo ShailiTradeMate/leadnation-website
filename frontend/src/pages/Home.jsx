@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform, useSpring, useReducedMotion } from "framer-motion";
 import TradeGlobe from "@/components/TradeGlobe";
 import DownloadCTA from "@/components/DownloadCTA";
+import { HowItWorks } from "@/components/CommandGuide";
 import SEO, { faqSchema, websiteSchema, softwareApplicationSchema } from "@/components/SEO";
 import { SectionLabel } from "@/components/PageHero";
 import { searchAll } from "@/lib/api";
@@ -325,16 +326,16 @@ export default function Home() {
                 <Lightning size={14} weight="duotone" /> Vametra AI Trade Command Center™
               </div>
               <h2 className="font-display font-extrabold text-2xl sm:text-4xl lg:text-5xl mt-4 leading-[1.06] max-w-3xl">
-                The World's First <span className="gradient-text">AI-Powered Global Trade Operating System.</span>
+                Know your export price and profit <span className="gradient-text">before you quote a buyer.</span>
               </h2>
               <p className="mt-4 text-slate-300 text-sm sm:text-base max-w-2xl">
-                Stop juggling ten different tools. Build your full FOB → CIF → landed-cost waterfall, compare what your buyer pays across markets, quote in any two currencies, and let the Vametra AI Brain flag savings, risks and the best market — for any product across 56 tariff-reporting countries.
+                Your export price &amp; profit calculator. Pick a product and a country, add your costs, and get your FOB and CIF value, what the buyer finally pays and how much you earn — plus a quote you can download and send.
               </p>
               <div className="mt-7 grid sm:grid-cols-3 gap-3 max-w-2xl">
                 {[
-                  ["FOB · CIF · Landed cost", "Transparent cost waterfall"],
-                  ["Buyer landed-cost comparison", "Find your best market"],
-                  ["Dual-currency AI quote", "Your currency + any global one"],
+                  ["Know your profit or loss", "See what you earn on a deal before you commit"],
+                  ["FOB & CIF value, done for you", "Your price at the port and delivered, step by step"],
+                  ["Download everything, with buyers", "Quote PDF plus verified buyers for your market"],
                 ].map(([t, s], i) => (
                   <Reveal key={t} delay={0.08 * i} y={20} className="h-full">
                     <div className="glass rounded-2xl px-4 py-3 h-full">
@@ -344,9 +345,10 @@ export default function Home() {
                   </Reveal>
                 ))}
               </div>
+              <HowItWorks className="mt-4 max-w-3xl" />
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to="/command-center" data-testid="home-command-center-cta" className="btn-primary">
-                  Open Trade Command Center <ArrowRight size={16} weight="bold" />
+                  Calculate my export price <ArrowRight size={16} weight="bold" className="guide-nudge-x" />
                 </Link>
                 <Link to="/brain" className="btn-ghost">Ask the Vametra AI Brain</Link>
               </div>

@@ -399,3 +399,11 @@ body {
   .aurora-breathe, .tech-ring, .tech-ring-rev, .floaty, .marquee-track, .spin-slow { animation: none !important; }
   .reveal-up { animation: none !important; }
 }
+
+@keyframes guide-nudge-x { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@keyframes guide-nudge-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+@keyframes guide-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.35); } 50% { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0); } }
+.guide-nudge-x { animation: guide-nudge-x 1.1s ease-in-out infinite; }
+.guide-nudge-y { animation: guide-nudge-y 1.1s ease-in-out infinite; }
+.guide-glow { animation: guide-glow 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .guide-nudge-x, .guide-nudge-y, .guide-glow { animation: none; } }
