@@ -4,7 +4,7 @@ import uuid
 import pytest
 import requests
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/") or "https://vametra-whatsapp--5yd7gle9.preview.emergentagent.com"
+BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/") or "https://vametra-intel--1xaykime.preview.emergentagent.com"
 SESSION_ID = str(uuid.uuid4())
 HEADERS = {"Content-Type": "application/json", "X-Trade-Session": SESSION_ID}
 

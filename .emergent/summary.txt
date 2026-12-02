@@ -1,104 +1,132 @@
 <analysis>**original_problem_statement**: 
-1. **WhatsApp Logging & Document Sharing**: Record every WhatsApp click against the customer so the CA sees it in the service request drawer. Connect WhatsApp to the chatbox so when a document is ready for sending via email, it automatically populates on the customer's WhatsApp as well.
-2. **Sub-Admin Management**: Main admin should be able to edit (all fields) and delete the associates and CAs from the admin dashboard.
+The user needed to diagnose and fix a 520 production timeout issue caused by cold SEO matrix rebuilds and OEC connectivity issues. After resolving this, the user requested the integration of Meta Pixel (gated by cookie consent), integration with Windsor.ai and Meta Ads API for an Admin Marketing Dashboard, scheduled expiry reminders for the Meta token, and debugging of performance issue warnings resulting from high CPU usage by background jobs.
 
 **User's preferred language**: English
-*(INSTRUCTION: Respond to the user in English only)*
 
-**what currently exists?** 
-Vametra AI, a React + FastAPI + MongoDB trade-intelligence platform. It features user authentication/verification, a service request ticketing system with IMAP email reply polling, auto-populating WhatsApp templates for customer outreach, and a Sub-Admin (CA/Associate) RBAC system. The app now supports logging WhatsApp interactions in the admin drawer, sharing documents via WhatsApp templates, and full CRUD operations for Sub-Admins.
+**what currently exists?**: 
+A global trade intelligence platform (Vametra AI) built with React, FastAPI, and MongoDB. It features a robust SEO matrix with fallback trade data sources (OEC/Comtrade), consent-gated Meta Pixel tracking, a dynamic Admin Dashboard including Windsor.ai and Meta Ads metrics, and a hardened VBIE background job scheduler with staggered boot times to prevent CPU throttling.
 
-**Last working item**:
-- **Last item agent was working**: Implementing Edit (all fields) and Delete functionality for Sub-Admins (CAs/Associates) for the Main Admin. Handling backend data updates and releasing assigned cases/requests if a CA is deleted.
-- **Status**: USER VERIFICATION PENDING
-- **Agent Testing Done**: Y
-- **Which testing method agent to use?**: NA (Testing was completed by the main agent using backend  commands and frontend ).
-- **User Testing Done**: N
+**Last working item**: 
+    - Last item agent was working: Hardening the VBIE recurring scheduler. The agent removed legacy APScheduler references in  that were causing duplicate cycles to run unlocked, and implemented heartbeat reclaims for orphaned/deadlocked tasks.
+    - Status: USER VERIFICATION PENDING
+    - Agent Testing Done: Y
+    - Which testing method agent to use? NA (Already tested via  iteration_91 and curl scripts).
+    - User Testing Done: N
 
-**All Pending/In progress Issue list**:
-*None.* (The agent successfully fixed a UI bug—a false 'Pop-up blocked' toast—found during the  run).
+**All Pending/In progress Issue list**: 
+None currently active. The codebase is stable and pending user publication. 
 
 **In progress Task List**:
-*None.*
+None.
 
-**Upcoming and Future Tasks**:
-- **Task 1**: Broader validation of IMAP features: Verify real production-like IMAP customer reply matching, unread badge clearing for main admin and assigned CA, and selected missed-reply forwarding behavior. (Priority: P1)
-- **Task 2**: Comprehensive audit for remaining old/legacy WhatsApp or contact links across the site to ensure they all use the new centralized template generator. (Priority: P2)
+**Upcoming and Future Tasks**
+Upcoming Tasks:
+- Monitor Production CPU Usage (P1): After the user publishes the staggered background job optimizations, monitor if the CPU throttling (performance issue alerts) resolves. If the tier_1 500m limit is still hit, advise the user to upgrade to tier_2 (Grow).
 
-**Completed work in this session**:
-- **WhatsApp Logging & Sharing (DONE)**: Implemented WhatsApp click tracking logged against service requests (, ). Added document sharing capability via WhatsApp (pre-filling WA template with documents).
-- **Sub-Admin CRUD (DONE)**: Added Edit and Delete capabilities for Sub-Admins (, , ). Re-assignment/release of requests when a CA is deleted is handled.
+Future Tasks:
+- Resend Broadcast Campaigns (P2): The user previously generated a broadcast template () but did not build the campaign-sending UI or logic.
 
-**Earlier issues found/mentioned but not fixed**:
-*None.*
+**Completed work in this session**
+- Production SEO matrix cold-rebuild fixes (incremental rebuilds, served from cache, negative caching for WITS 404s).
+- OEC status 403 handling (checks status before  parsing).
+- Sitemap generation optimization (served from pre-built cached document instead of built per request).
+- Meta Pixel integration (consent-gated via , event tracking for ViewContent, CompleteRegistration, Lead).
+- Windsor.ai API integration with backend caching and  admin page.
+- Meta Ads API integration (long-lived token exchange, read-only ad account metrics display).
+- Scheduled Cron Webhook for Meta Ads Token Expiry Reminders via .
+- Background Job Optimizations (staggered/jittered boot jobs, GDELT rate limiting, gentle matrix rebuilds to prevent CPU spikes).
+- VBIE Scheduler Hardening (heartbeat reclaim for dead locks, removal of conflicting APScheduler).
 
-**Known issue recurrence from previous fork**:
-- Issue recurrence in previous fork: None
-- Recurrence count: 0
-- Status: RESOLVED
+**Earlier issues found/mentioned but not fixed**
+None.
 
-**Code Architecture**:
-- Frontend: React (Vite) hosted on port 3000. Uses TailwindCSS and Shadcn UI components.
-- Backend: FastAPI (Python) hosted on port 8001. All API routes prefixed with .
-- Database: MongoDB
+**Known issue recurrence from previous fork**
+  - Issue recurrence in previous fork: OEC World API unreliability/timeouts.
+  - Recurrence count: 2
+  - Status: RESOLVED (Addressed by Support routing fixes and resilient backend fallback/circuit breaker to Comtrade).
+  Note: Do not rely solely on OEC for fast synchronous requests. The circuit breaker and caching implemented must remain intact.
 
-**Key Technical Concepts**:
-React frontend, FastAPI backend, MongoDB, Firebase/JWT Authentication, Supervisor-managed services, Webhooks/IMAP integrations.
+**Code Architecture**
+- /app/frontend: React frontend using TailwindCSS and shadcn/ui.
+- /app/backend: FastAPI application.
+  -  / : Search engine optimization and dynamic sitemaps.
+  - : Trade data fetching (OEC, Comtrade).
+  -  / : Windsor and Meta integrations.
+  -  / : Background job scheduling.
+- /app/.emergent: Platform configurations (crons.yml).
 
-**key DB schema**:
-- : {id, customer_id, status, assignedCa, files, ...}
-- : {id, email, role, name, ...} (Sub-admins collection)
-- : {requestId, customerId, template, timestamp}
+**Key Technical Concepts**
+Frontend: React, TailwindCSS, React Router, Cookie Consent Logic.
+Backend: FastAPI, Asyncio, MongoDB (Motor), httpx, Emergent Platform Crons.
+Data Sources: Windsor.ai, Meta Graph API, OEC World, UN Comtrade, WITS, GDELT.
 
-**changes in tech stack**:
-- None
+**key DB schema**
+  - : {rows, indexable, cachedAt, partial, buildingHere, lockUntil}
+  -  / : {status, last_tick_at, will_retry_at, error}
+  - : {weekly, daily, monthly configurations}
 
-**All files of reference**:
--  (Added WA click logging and document sharing logic)
--  (Added PUT and DELETE routes for sub-admins)
--  (Updated templates for document sharing)
--  (Added WA click tracking global logger)
--  (Updated to include edit/delete actions)
--  (Newly created edit modal component)
+**changes in tech stack**
+  - Replaced internal APScheduler jobs for specific admin alerts with Emergent Platform managed Crons ().
 
-**Areas that need refactoring**:
-- None identified in this session.
+**All files of reference**
+  -  & : Optimized for staggered boot and cached responses.
+  - : Manages Meta Pixel insertion and cookie consent.
+  -  & : Windsor dashboard implementation.
+  -  & : Meta Ads integration.
+  -  & : Token expiry cron setup.
+  -  & : Refactored for job heartbeat reclaim and single-source-of-truth scheduling.
 
-**key api endpoints**:
-- 
-- 
-- 
+**Areas that need refactoring**: 
+The VBIE scheduling and caching logic is becoming quite complex. While functional and hardened, any further additions to background task processing should be carefully integrated so as not to re-introduce race conditions or starvation.
 
-**Critical Info for New Agent**:
-- **Routing & Environment**: Frontend uses  for API calls. Backend connects to MongoDB via  in . DO NOT modify these setup variables.
-- **Supervisor**: Services run under Supervisor. Use frontend/backend: ERROR (no such process)
-frontend/backend: ERROR (no such process) only if installing new packages or modifying . Standard code edits hot-reload automatically.
-- **Testing**: Follow the testing rules closely. For large changes, use . For single component/API changes, use  and .
+**key api endpoints**
+  - : Fetches cached SEO matrix.
+  - : Aggregated Windsor.ai data.
+  - : Meta Ad account status and token info.
+  - : Cron endpoint for token expiry.
 
-**documents and test reports created in this job**:
-- 
+**Critical Info for New Agent**
+  - **Database Environments**: The production database () is entirely separate from the preview database (). Production jobs will be cold initially and need to warm their own caches.
+  - **Secrets Management**: Windsor API keys and Meta Access Tokens are managed via the  tool. Do not ask users to paste keys in chat.
+  - **Crons**: Scheduled recurring tasks rely on  and a bearer-token protected webhook (), NOT internal loop timers. 
+  - **CPU Throttling**: The preview pod and production tier_1 pod have strict CPU limits (500m). Heavy jobs (like matrix rebuilds or massive buyer ingestion) *must* be staggered, delayed, or chunked to prevent pod restarts.
 
-**Last 10 User Messages and any pending HUMAN messages**:
-1. *(Latest)* User requested Main admin ability to edit and delete CAs/Associates (Completed).
-2. User requested WhatsApp Logging for clicks in the drawer and connecting document sending to WhatsApp (Completed).
-3. User provided the Handoff Summary from the previous fork.
+**documents and test reports created in this job**
+  -  to 
 
-**Project Health Check**:
-- Broken: None
-- Mocked: None
+**Last 10 User Messages and any pending HUMAN messages**
+  1. (User): Uploaded Meta Pixel instructions. Requested Windsor.ai and Meta Pixel integration. (COMPLETED)
+  2. (User): Clarified Meta Pixel should load only after Marketing cookies are accepted. (COMPLETED)
+  3. (User): Provided Windsor API key. (COMPLETED)
+  4. (User): Added keys securely. (COMPLETED)
+  5. (User): Requested Meta Ads API token storage, read-only ad account metrics, and exchange for long-lived token. (COMPLETED)
+  6. (User): Added keys securely. (COMPLETED)
+  7. (User): Requested a 7-day token expiry reminder email and UI countdown in Admin panel. (COMPLETED)
+  8. (User): Complained about performance issue emails from Emergent, asking about Firebase. (Deployer clarified it's a CPU limit issue due to heavy background jobs, not the DB). (COMPLETED - Optimized jobs)
+  9. (User): Asked to confirm buyers data ingestion, emails, SEO, engines, and admins are working perfectly before publishing. (COMPLETED - Checked and hardened VBIE scheduler)
 
-**3rd Party Integrations**:
-- Firebase (Auth) - requires User Keys
-- Resend (Email) - requires User API Key
+**Project Health Check:**
+  - Status: Healthy. No broken or mocked integrations.
 
-**Testing status**:
-- Testing agent used after significant changes: YES (For the WhatsApp feature batch).
-- Troubleshoot agent used after agent stuck in loop: NO
-- Test files created: 
-- Known regressions: None
+**3rd Party Integrations**
+  - OpenAI GPT / AI features — uses Emergent LLM Key
+  - OEC World / UN Comtrade / WITS — Keyed (COMTRADE_API_KEY)
+  - Resend (Email) — requires User API Key
+  - Windsor.ai — requires User API Key (WINDSOR_API_KEY)
+  - Meta Graph API (Ads) — requires User Access Token / App ID / App Secret
+  - Meta Pixel — requires Dataset ID
 
-**Credentials to test flow**:
-Stored in  (Check this file for Main Admin, CA, and test customer credentials).
+**Testing status**
+  - Testing agent used after significant changes: YES (iterations 86-91)
+  - Troubleshoot agent used after agent stuck in loop: NO
+  - Test files created: , 
+  - Known regressions: None
 
-**What agent forgot to execute**:
-Nothing. All requests in the current session were executed and verified successfully.</analysis>
+**Credentials to test flow:**
+Use standard admin flow (). Secrets are injected via environment.
+
+**What agent forgot to execute**
+The agent addressed all issues thoroughly and did not forget any components requested.
+
+**Debugging checklist for current issue**
+NA. (No active issues pending).</analysis>

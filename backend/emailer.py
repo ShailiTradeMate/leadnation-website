@@ -466,6 +466,31 @@ def _service_request_body(c: dict, greeting: bool = True) -> str:
 
 
 BUILDERS.update({
+    # ---- New customer signed up (admin alert) ----
+    "new_signup": lambda c: (
+        f"[Vametra AI] New customer · {c.get('customerId','')} · {c.get('company') if c.get('company') not in (None, '', '—') else c.get('email','')}",
+        _shell("A new customer has onboarded 🎉",
+               f"<p>Hello Vametra AI team,</p>"
+               f"<p><b>{c.get('name','')}</b> ({c.get('email','')}) just created an account on {BRAND}.</p>"
+               + _detail_table([
+                   ("Customer ID", c.get("customerId")),
+                   ("Name", c.get("name")),
+                   ("Email", c.get("email")),
+                   ("Mobile", c.get("mobile")),
+                   ("User category", c.get("role")),
+                   ("Country", c.get("country")),
+                   ("City / State", c.get("location")),
+                   ("Company", c.get("company")),
+                   ("Company email", c.get("companyEmail")),
+                   ("Company contact", c.get("companyPhone")),
+                   ("Products / services", c.get("products")),
+                   ("Sign-up method", c.get("provider")),
+                   ("Verification status", c.get("verificationStatus")),
+                   ("Signed up", c.get("signedUpAt")),
+               ])
+               + "<p style='margin-top:14px'>A welcome email has been sent to the customer with "
+                 "admin@vametra.com in copy, so you can reply to them directly from that thread.</p>",
+               "Open admin users", f"{SITE}/admin-cms")),
     "meta_token_expiry": lambda c: (
         f"[Vametra AI] Meta Ads token expires in {c.get('daysLeft')} day(s)", _shell(
             "Renew the Meta Ads access token",

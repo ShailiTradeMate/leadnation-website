@@ -7,6 +7,7 @@ import {
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { authApi } from "@/lib/authApi";
+import { api } from "@/lib/api";
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -29,6 +30,16 @@ export function AuthProvider({ children }) {
   const healRef = useRef("");   // uid we've already attempted to self-heal this session
   const recaptchaRef = useRef(null);   // invisible reCAPTCHA (phone login)
   const phoneConfirmRef = useRef(null); // pending signInWithPhoneNumber confirmation
+  const welcomeRef = useRef("");       // uid we've already pinged the onboarding mailer for
+
+  // Welcome mail to the customer (admin in CC) + new-signup alert to admin@vametra.com.
+  // Idempotent server-side (db.onboarding_emails keyed by uid), so calling it after
+  // registration AND once per session for older accounts is safe.
+  const notifyOnboarding = useCallback(async (uid) => {
+    if (!uid || welcomeRef.current === uid) return;
+    welcomeRef.current = uid;
+    try { await api.post("/onboarding/welcome"); } catch (_) { welcomeRef.current = ""; }
+  }, []);
 
   useEffect(() => { setPersistence(auth, browserLocalPersistence).catch(() => {}); }, []);
 
@@ -66,6 +77,7 @@ export function AuthProvider({ children }) {
         setActivationError(false);
       }
       const isAdminRole = profile?.role === "admin";
+      if (profile?.customer_id) notifyOnboarding(u.uid);
       const acct = {
         onboarded: !!profile?.customer_id,
         user: {
@@ -101,7 +113,7 @@ export function AuthProvider({ children }) {
       }
       return acct;
     } catch (_) { return null; }
-  }, []);
+  }, [notifyOnboarding]);
 
   useEffect(() => {
     return onIdTokenChanged(auth, async (u) => {
@@ -177,6 +189,7 @@ export function AuthProvider({ children }) {
         });
       }
       refreshAccount();
+      if (u && d?.customer_id) notifyOnboarding(u.uid);
       return d;
     },
     google: async () => { const cred = await signInWithPopup(auth, googleProvider); return cred; },
