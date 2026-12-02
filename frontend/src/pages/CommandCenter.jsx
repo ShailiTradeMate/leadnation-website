@@ -11,7 +11,7 @@ import { trackEvent, EVENTS } from "@/lib/analytics";
 import CommandCenterReport from "@/components/CommandCenterReport";
 import { CommandBuyers } from "@/components/CommandBuyers";
 import { TradeDocs } from "@/components/TradeDocs";
-import { NextStepGuide, HowItWorks, GUIDE_STEPS, nextGuideStep } from "@/components/CommandGuide";
+import { NextStepGuide, HowItWorks, nextGuideStep } from "@/components/CommandGuide";
 import {
   Lightning, Gauge, Stack, ChartBar, ShieldCheck, FileText, Truck, Warning,
   UsersThree, Brain, Gear, Plus, PushPin, Copy, Trash, ArrowRight,
@@ -184,7 +184,6 @@ export default function CommandCenter() {
   useEffect(() => { try { setVisited(guideStore ? JSON.parse(localStorage.getItem(guideStore) || "[]") : []); } catch (_) { setVisited([]); } }, [guideStore]);
   useEffect(() => { if (cur?.lastQuote && (module === "market" || module === "buyers")) markDone(module); }, [module, cur?.lastQuote, markDone]); // eslint-disable-line
   const guideStep = nextGuideStep(!!cur?.lastQuote, visited);
-  const guideKey = GUIDE_STEPS[guideStep]?.key;
 
   useEffect(() => { trackEvent(EVENTS.COMMAND_CENTER_OPENED); }, []);
 
@@ -217,20 +216,8 @@ export default function CommandCenter() {
         <div className="max-w-[1700px] mx-auto px-3 sm:px-5 py-4" data-testid="cc-workspace">
           <TopBar P={P} cur={cur} openPalette={() => setPalette(true)} />
           <div className="grid grid-cols-12 gap-4 mt-4">
-            {/* LEFT SIDEBAR */}
-            <aside className="col-span-12 lg:col-span-2">
-              <div className="glass rounded-3xl p-2 lg:sticky lg:top-4 flex lg:flex-col gap-1 overflow-x-auto">
-                {MODULES.map(([k, label, I]) => (
-                  <button key={k} data-testid={`cc-mod-${k}`} title={label} onClick={() => setModule(k)}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all ${module === k ? "bg-cyan-500/15 text-cyan-200 border border-cyan-400/30" : k === guideKey ? "text-cyan-100 border border-cyan-400/50 guide-glow" : "text-slate-300 hover:bg-white/5"}`}>
-                    <I size={16} weight="duotone" /> <span className="hidden lg:inline">{label}</span>
-                    {k === guideKey && module !== k && <span data-testid="cc-mod-next-badge" className="ml-auto text-[9px] font-bold uppercase tracking-wider text-cyan-300 inline-flex items-center gap-1">Next <ArrowRight size={10} weight="bold" className="guide-nudge-x" /></span>}
-                  </button>
-                ))}
-              </div>
-            </aside>
             {/* CENTER */}
-            <main className="col-span-12 lg:col-span-7 space-y-4" data-testid="cc-center">
+            <main className="col-span-12 lg:col-span-9 space-y-4" data-testid="cc-center">
               <NextStepGuide step={guideStep} module={module} setModule={setModule} />
               {module === "overview" && <Overview P={P} cur={cur} compliance={compliance} setModule={setModule} />}
               {module === "costing" && <Costing P={P} cur={cur} />}
@@ -287,15 +274,6 @@ function TopBar({ P, cur, openPalette }) {
         <span className="text-[11px] font-mono-display uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-400/25 rounded-full px-2.5 py-1">Stage {idx + 1} of {WORKFLOW.length}</span>
         <span className="font-display font-bold text-white">{cur.stage}</span>
         <span className="text-slate-400 text-xs hidden md:inline">— {STAGE_DESC[cur.stage]}</span>
-      </div>
-      {/* workflow stepper */}
-      <div className="flex items-center gap-1 mt-2 overflow-x-auto pb-1" data-testid="cc-workflow">
-        {WORKFLOW.map((s, i) => (
-          <button key={s} data-testid={`cc-stage-${s.toLowerCase()}`} onClick={() => P.update({ stage: s }, `Stage → ${s}`)}
-            className={`text-[11px] px-2.5 py-1 rounded-full whitespace-nowrap transition-all ${i === idx ? "bg-cyan-500/25 text-cyan-100 border border-cyan-400/50 font-semibold" : i < idx ? "text-emerald-300/80" : "text-slate-500 hover:text-slate-300"}`}>
-            {i < idx && <CheckCircle size={10} weight="fill" className="inline mr-1" />}{i === idx && "▶ "}{s}
-          </button>
-        ))}
       </div>
     </div>
   );
@@ -401,7 +379,7 @@ function CommandPalette({ P, setModule, close }) {
     { label: "Export quote PDF", run: () => { close(); setTimeout(() => window.print(), 100); }, I: Printer },
     ...P.projects.map((p) => ({ label: `Open: ${p.title}`, run: () => { P.loadProject(p.id); close(); }, I: Lightning })),
   ];
-  const filtered = actions.filter((a) => a.label.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+  const filtered = actions.filter((a) => a.label.toLowerCase().includes(q.toLowerCase())).slice(0, q ? 8 : 16);
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center pt-24 px-4 bg-black/60 backdrop-blur-sm" onClick={close}>
       <div className="glass-strong rounded-2xl w-full max-w-lg overflow-hidden" onClick={(e) => e.stopPropagation()} data-testid="cc-palette">

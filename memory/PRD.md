@@ -300,3 +300,6 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Fixed after review: guest session IDs can no longer read/edit a signed-in owner's company or deal via these routes; FOB/freight/insurance breakdown and price options now consistent (also with a manual unit price); quotation requires the Incoterm named port; paid-quotation unlock keeps a retry marker on /account.
 - OPEN (from review, not fixed): document price follows the selected Incoterm while the Costing screen "selling price" is always CIF-based; DAP/DPU/DDP priced as CIF (no destination costs); default payment/delivery/sample terms are prefilled; saved description/HS/port do not follow later deal edits; duplicate deal copies document numbers; IGST mode shows no tax amount; no e-invoice QR; logo missing on Word invoices; pay buttons lack double-click guard; monthly plan is a one-time 30-day payment; region for ₹/$ inferred from deal. Earlier OPEN items (legacy X-Admin-Token etc.) unchanged.
 - Home heading: "Generate client-facing quotation and proforma invoice, and know your FOB & CIF values."
+
+## 2026-12-02 Command Center layout trim (owner visual edit)
+- Removed the left module sidebar and the workflow stage stepper. Sections are reached through the step guide and the Menu button (Ctrl K), which now lists every section; centre column widened to 9/12.
