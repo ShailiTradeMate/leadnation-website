@@ -326,7 +326,7 @@ export default function Home() {
                 <Lightning size={14} weight="duotone" /> Vametra AI Trade Command Center™
               </div>
               <h2 data-testid="home-cc-heading" className="font-display font-extrabold text-3xl sm:text-5xl lg:text-6xl mt-4 leading-[1.06] max-w-4xl">
-                Generate client quotation, proforma invoice <span className="gradient-text">and know your FOB &amp; CIF values.</span>
+                Generate client-facing quotation and proforma invoice, <span className="gradient-text">and know your FOB &amp; CIF values.</span>
               </h2>
               <HowItWorks className="mt-10" />
               <div className="mt-7 flex flex-wrap gap-3">

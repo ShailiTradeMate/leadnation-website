@@ -6,7 +6,7 @@ export const GUIDE_STEPS = [
   { key: "costing", title: "Add your costs", hint: "Enter your product cost, packing and freight — or tap “Autofill with Brain” and we estimate them for you.", cta: "Go to costing" },
   { key: "market", title: "See your price, profit and best market", hint: "Your FOB and CIF value and profit are ready. Now compare what a buyer pays in each country.", cta: "Compare markets" },
   { key: "buyers", title: "Find buyers for this product", hint: "Browse verified importers that match your product and market.", cta: "See verified buyers" },
-  { key: "reports", title: "Download your quote", hint: "Get a branded PDF with your full price breakdown, ready to send to a buyer.", cta: "Download quote" },
+  { key: "reports", title: "Create your client documents", hint: "Preview your quotation, proforma invoice and commercial invoice, then download them in Word and PDF.", cta: "Create documents" },
 ];
 
 export const nextGuideStep = (hasQuote, visited) => {
@@ -18,7 +18,7 @@ export const nextGuideStep = (hasQuote, visited) => {
 export const HOW_IT_WORKS = [
   ["Pick product & country", "Tell us what you sell and where"],
   ["Add your costs", "Or let the Brain estimate them"],
-  ["Get price, profit & quote", "FOB, CIF, profit and a PDF to send"],
+  ["Get price, profit & documents", "FOB, CIF, profit, quotation and invoices"],
 ];
 
 export function HowItWorks({ className = "" }) {

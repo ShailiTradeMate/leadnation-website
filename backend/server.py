@@ -16,6 +16,7 @@ import storage, news_engine, event_listings, vbie
 import vbie_connectors, vbie_admin, seo, seo_pages, verify, tools_brain
 import export_incentives, seo_answers, service_desk, wa_templates, marketing, meta_ads, cron_hooks
 import onboarding
+import trade_docs
 import subadmin
 import admin_ops
 import admin_approvals
@@ -37,6 +38,7 @@ api_router = APIRouter(prefix="/api")
 for mod in (reference, engines, search, leads, trade_tools, ai, content, services, admin, analytics, customs, auth, trade_intel, duty_engine, compile_engine, costing_engine, projects, events, adapters, simulation, decision_engine, storage, news_engine, event_listings, vbie, seo, seo_pages, verify, tools_brain, subadmin, admin_ops,
             export_incentives, seo_answers, service_desk, wa_templates, marketing, meta_ads, cron_hooks, onboarding):
     api_router.include_router(mod.router)
+api_router.include_router(trade_docs.router)
 api_router.include_router(brain_router)
 api_router.include_router(brain_explore_router)
 api_router.include_router(admin_approvals.router)

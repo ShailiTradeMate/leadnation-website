@@ -7,6 +7,7 @@ import { startCheckout } from "@/lib/checkout";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import { trackEvent, EVENTS } from "@/lib/analytics";
+import { downloadDoc, DOC_PENDING_KEY } from "@/lib/tradeDocs";
 import CommandCenterReport from "@/components/CommandCenterReport";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { RegistryMatchNotice } from "@/components/RegistryMatchNotice";
@@ -39,6 +40,7 @@ export default function AccountPage() {
   const [edit, setEdit] = useState({ role: "", country: "", mobile: "" });
   const [payMsg, setPayMsg] = useState("");
   const [printReport, setPrintReport] = useState(null);
+  const [docReady, setDocReady] = useState(null);
   const [pricing, setPricing] = useState(null);
   const [vstate, setVstate] = useState(null);
   useEffect(() => { if (isAuthed) getVerifyState().then(setVstate).catch(() => {}); }, [isAuthed]);
@@ -58,6 +60,7 @@ export default function AccountPage() {
   useEffect(() => {
     const sid = sp.get("session_id"); const pid = sp.get("pid");
     if (!sid) return;
+    let pendingDoc = null; try { pendingDoc = JSON.parse(localStorage.getItem(DOC_PENDING_KEY) || "null"); } catch (_) {}
     (async () => {
       setPayMsg("Confirming your payment…");
       try {
@@ -65,6 +68,12 @@ export default function AccountPage() {
         if (st?.status === "paid") {
           trackEvent(EVENTS.PAYMENT_SUCCESS, { kind: st.kind, currency: st.currency });
           if (["subscription", "monthly", "annual"].includes(st.kind)) { trackEvent(EVENTS.SUBSCRIPTION_STARTED, { plan: st.kind }); setPayMsg("✓ Pro pass activated — unlimited downloads!"); load(); }
+          else if (pendingDoc?.pid === pid) {
+            localStorage.removeItem(DOC_PENDING_KEY);
+            await api.post(`/trade-docs/${pid}/unlock`, { sessionId: sid, region: st.currency === "inr" ? "IN" : "INTL" }, hdrs());
+            setPayMsg("✓ Payment successful — your quotation is unlocked."); setDocReady(pid);
+            downloadDoc(pid, "quotation", "pdf", hdrs().headers); load();
+          }
           else {
             const proj = pid ? (await api.get(`/projects/${pid}`, hdrs())).data : null;
             await api.post("/downloads/record", { projectId: pid || "", projectTitle: proj?.title || "", sessionId: sid, region: st.currency === "inr" ? "IN" : "INTL" }, hdrs());
@@ -146,6 +155,14 @@ export default function AccountPage() {
       </div>
 
       {payMsg && <div className="glass rounded-2xl px-4 py-3 mt-4 text-sm text-cyan-200 flex items-center gap-2" data-testid="account-pay-msg"><Lightning size={15} className="text-cyan-300" /> {payMsg}</div>}
+      {docReady && (
+        <div className="glass rounded-2xl px-4 py-3 mt-2 text-sm flex items-center gap-2 flex-wrap" data-testid="account-doc-ready">
+          <span className="text-slate-300">Download your quotation:</span>
+          <button data-testid="account-doc-pdf" onClick={() => downloadDoc(docReady, "quotation", "pdf", hdrs().headers)} className="btn-primary !py-1.5 !px-3 text-xs">PDF</button>
+          <button data-testid="account-doc-docx" onClick={() => downloadDoc(docReady, "quotation", "docx", hdrs().headers)} className="btn-ghost !py-1.5 !px-3 text-xs">Word</button>
+          <Link to="/command-center" className="text-xs text-cyan-300 underline underline-offset-2 ml-auto">Back to Command Center</Link>
+        </div>
+      )}
 
       {/* Verified Buyer CTA */}
       <RegistryMatchNotice />

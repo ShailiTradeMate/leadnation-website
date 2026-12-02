@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { trackEvent, EVENTS } from "@/lib/analytics";
 import CommandCenterReport from "@/components/CommandCenterReport";
 import { CommandBuyers } from "@/components/CommandBuyers";
+import { TradeDocs } from "@/components/TradeDocs";
 import { NextStepGuide, HowItWorks, GUIDE_STEPS, nextGuideStep } from "@/components/CommandGuide";
 import {
   Lightning, Gauge, Stack, ChartBar, ShieldCheck, FileText, Truck, Warning,
@@ -715,10 +716,11 @@ function Reports({ P, cur, compliance, onDownloaded }) {
 
   return (
     <>
-      <Card title="Export & Reports" icon={FileText} testid="cc-reports">
-        <p className="text-sm text-slate-300">Download a branded Quote & Compliance PDF for <span className="text-cyan-300">{cur.title}</span> — includes the full cost waterfall, buyer-market comparison and the {compliance?.importer?.name || "destination"} compliance report.</p>
+      <TradeDocs P={P} cur={cur} onDownloaded={onDownloaded} />
+      <Card title="Costing & compliance report" icon={FileText} testid="cc-reports">
+        <p className="text-sm text-slate-300">For your own records: a branded Quote & Compliance PDF for <span className="text-cyan-300">{cur.title}</span> — includes the full cost waterfall, buyer-market comparison and the {compliance?.importer?.name || "destination"} compliance report.</p>
         <div className="flex flex-wrap gap-2 mt-4">
-          <button data-testid="cc-export-pdf" onClick={doExport} disabled={!q || busy} className="btn-primary disabled:opacity-50">{busy ? <CircleNotch size={15} className="animate-spin" /> : <Printer size={15} weight="bold" />} Export Quote PDF</button>
+          <button data-testid="cc-export-pdf" onClick={doExport} disabled={!q || busy} className="btn-primary disabled:opacity-50">{busy ? <CircleNotch size={15} className="animate-spin" /> : <Printer size={15} weight="bold" />} Export costing report PDF</button>
           <button data-testid="cc-save-version" onClick={() => P.addVersion("quote", `Quote ${new Date().toLocaleString()}`, q)} disabled={!q} className="btn-ghost disabled:opacity-50"><FloppyDisk size={15} weight="bold" /> Save quote version</button>
         </div>
         <div className="text-[11px] text-slate-500 mt-2">
