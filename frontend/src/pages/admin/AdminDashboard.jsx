@@ -19,6 +19,7 @@ import UsersManager from "@/pages/admin/UsersManager";
 import ServiceRequestsManager from "@/pages/admin/ServiceRequestsManager";
 import SubAdminsManager from "@/pages/admin/SubAdminsManager";
 import WhatsAppTemplatesManager from "@/pages/admin/WhatsAppTemplatesManager";
+import TradeDocsManager from "@/pages/admin/TradeDocsManager";
 import MarketingDashboard from "@/pages/admin/MarketingDashboard";
 import "@/admin-workflows.css";
 import { staffLogin, staffLogout, getStaffInfo, isStaff, staffApi } from "@/lib/staffAuth";
@@ -139,6 +140,7 @@ export default function AdminDashboard() {
     { k: "buyers", l: "Verified Buyers", I: ShieldCheck },
     { k: "verifications", l: "Verifications", I: SealCheck },
     { k: "whatsapp", l: "WhatsApp", I: WhatsappLogo },
+    { k: "trade-docs", l: "Client Documents", I: Briefcase },
   ];
   const SUB_TABS = [{ k: "users", l: "Users", I: Users }, { k: "service-requests", l: "Service Requests", I: Briefcase }];
   const badgeFor = (k) => {
@@ -208,6 +210,7 @@ export default function AdminDashboard() {
         {isMainAdmin && tab === "buyers" && <BuyersManager />}
         {isMainAdmin && tab === "verifications" && <VerificationReview />}
         {isMainAdmin && tab === "whatsapp" && <WhatsAppTemplatesManager />}
+        {isMainAdmin && tab === "trade-docs" && <TradeDocsManager />}
       </div>
     </section>
   );

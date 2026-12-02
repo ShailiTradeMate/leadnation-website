@@ -203,15 +203,11 @@ export function TradeDocs({ P, cur, onDownloaded }) {
     <div className="glass-strong rounded-3xl p-5 border border-cyan-400/25" data-testid="trade-docs">
       <div className="text-xs font-mono-display tracking-[0.2em] uppercase text-cyan-300 flex items-center gap-2"><FileText size={14} weight="duotone" /> Client documents</div>
       <h2 className="font-display font-extrabold text-2xl sm:text-3xl mt-2 leading-tight">Send documents that <span className="gradient-text">close the deal.</span></h2>
-      <p className="text-sm text-slate-400 mt-1">Built from your costing. Preview each one, then download in Word and PDF.</p>
+      <p className="text-sm text-slate-400 mt-1">Built from your costing. Fill your details, then preview and download in Word and PDF.</p>
 
       {!cur.lastQuote && <div className="text-xs text-amber-300/90 mt-3" data-testid="td-need-costing">Complete your costing first so the documents carry your price.</div>}
 
-      <div className="grid md:grid-cols-3 gap-3 mt-4">
-        {DOCS.map((d, i) => <DocCard key={d.key} doc={d} i={i} state={state} region={region} onOpen={open} />)}
-      </div>
-
-      <div className="mt-5 flex items-center justify-between gap-3 flex-wrap">
+      <div className="mt-4 flex items-center justify-between gap-3 flex-wrap">
         <div>
           <div className="font-display font-bold text-base">Details that go on your documents</div>
           <div className="text-xs text-slate-500">Amber fields are needed before you can download. Everything else is optional.</div>
@@ -251,6 +247,11 @@ export function TradeDocs({ P, cur, onDownloaded }) {
             )}
           </Group>
         ))}
+      </div>
+
+      <div className="mt-6 font-display font-bold text-base" data-testid="td-cards-heading">Preview and download your documents</div>
+      <div className="grid md:grid-cols-3 gap-3 mt-3">
+        {DOCS.map((d, i) => <DocCard key={d.key} doc={d} i={i} state={state} region={region} onOpen={open} />)}
       </div>
 
       {state?.cover && <BuyerMessage text={state.cover} details={details} />}

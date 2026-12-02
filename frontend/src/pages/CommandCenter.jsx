@@ -246,6 +246,7 @@ export default function CommandCenter() {
 /* ---------------- Top bar (project + workflow) ---------------- */
 function TopBar({ P, cur, openPalette }) {
   const [open, setOpen] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
   const idx = WORKFLOW.indexOf(cur.stage);
   return (
     <div className="glass-strong rounded-3xl p-4">
@@ -268,6 +269,15 @@ function TopBar({ P, cur, openPalette }) {
         </div>
         <span className="text-xs text-slate-400 hidden sm:inline">{cur.summary?.origin} → {cur.summary?.destination}</span>
         <button onClick={openPalette} className="ml-auto flex items-center gap-1.5 text-xs text-cyan-200 px-3 py-1.5 rounded-lg border border-cyan-400/25 bg-cyan-500/10 hover:bg-cyan-500/20" data-testid="cc-palette-btn" title="Open the quick menu (Ctrl/⌘ + K)"><List size={14} weight="bold" /> Menu <span className="text-[10px] text-slate-400 hidden sm:inline">Ctrl K</span></button>
+        {confirmDel ? (
+          <span className="flex items-center gap-2 text-xs" data-testid="cc-delete-confirm">
+            <span className="text-rose-200">Delete this project for good?</span>
+            <button data-testid="cc-delete-yes" onClick={() => P.deleteProject(cur.id)} className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold transition-colors">Yes, delete</button>
+            <button data-testid="cc-delete-no" onClick={() => setConfirmDel(false)} className="px-3 py-1.5 rounded-lg border border-white/15 text-slate-300 hover:bg-white/5 transition-colors">Cancel</button>
+          </span>
+        ) : (
+          <button data-testid="cc-delete-project" onClick={() => setConfirmDel(true)} title="Delete this project from your account" className="flex items-center gap-1.5 text-xs text-rose-200 px-3 py-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 hover:bg-rose-500/25 transition-colors"><Trash size={14} weight="bold" /> Delete project</button>
+        )}
       </div>
       {/* current stage indicator */}
       <div className="mt-3 flex items-center gap-2 text-sm" data-testid="cc-current-stage">

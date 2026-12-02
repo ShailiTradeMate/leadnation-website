@@ -12,7 +12,8 @@ from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel
 from num2words import num2words
 
-from core import db
+from fastapi import Depends
+from core import db, require_admin
 import duty_engine
 from projects import _owner
 from monetize import _has_subscription, _sync_status, _make_invoice, TX, DL
@@ -589,3 +590,47 @@ async def download(pid: str, type: str = "quotation", format: str = "pdf",
                                        "at": _now().isoformat()})
     return Response(content=data, media_type=media,
                     headers={"Content-Disposition": f'attachment; filename="{fname}.{format}"'})
+
+
+# ---------------- Admin: saved document details ----------------
+async def _accounts(owners):
+    rows = await db.do_users_cache.find({"_id": {"$in": list(owners)}}).to_list(2000)
+    return {r["_id"]: r for r in rows}
+
+
+@router.get("/admin/records")
+async def admin_records(q: str = "", _: dict = Depends(require_admin)):
+    cos = await CO.find({}).sort("updatedAt", -1).to_list(1000)
+    projs = await db.trade_projects.find({"docDetails": {"$exists": True}}).sort("updatedAt", -1).to_list(1000)
+    acc = await _accounts({c["_id"] for c in cos} | {p["owner"] for p in projs})
+    dls = {}
+    async for r in db.doc_downloads.aggregate([{"$group": {"_id": "$projectId", "n": {"$sum": 1}}}]):
+        dls[r["_id"]] = r["n"]
+
+    def who(owner):
+        a = acc.get(owner) or {}
+        return {"customerId": a.get("customer_id", ""), "accountEmail": a.get("email") or "Guest"}
+
+    companies = []
+    for c in cos:
+        row = {k: c.get(k, "") for k in COMPANY_KEYS if k != "logoFileId"}
+        row["accountNo"] = ("••••" + str(row["accountNo"])[-4:]) if row["accountNo"] else ""
+        row.update(who(c["_id"]), updatedAt=str(c.get("updatedAt", ""))[:16].replace("T", " "))
+        companies.append(row)
+    deals = []
+    for p in projs:
+        d = _details(p)
+        pr = _pricing(p, d)
+        row = {k: d.get(k, "") for k in ("buyerCompany", "buyerContact", "buyerPhone", "buyerEmail", "buyerAddress",
+                                         "portLoading", "portDischarge", "paymentTerms")}
+        row.update(who(p["owner"]), title=p.get("title", ""), product=d["description"], hs=d["hs8"],
+                   route=f"{duty_engine.NAME_BY_CODE.get(p.get('exporter'), '')} → {duty_engine.NAME_BY_CODE.get(p.get('importer'), '')}",
+                   incoterm=pr["term"], quantity=f"{_qty(pr['qty'])} {pr['uom']}",
+                   price=f"{pr['currency']} {_money(pr['unit'], pr['dp'])}", downloads=dls.get(p["id"], 0),
+                   updatedAt=str(p.get("updatedAt", ""))[:16].replace("T", " "))
+        deals.append(row)
+    if q.strip():
+        needle = q.strip().lower()
+        hit = lambda r: needle in " ".join(str(v) for v in r.values()).lower()
+        companies, deals = [r for r in companies if hit(r)], [r for r in deals if hit(r)]
+    return {"companies": companies, "deals": deals}

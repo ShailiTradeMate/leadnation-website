@@ -303,3 +303,8 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 
 ## 2026-12-02 Command Center layout trim (owner visual edit)
 - Removed the left module sidebar and the workflow stage stepper. Sections are reached through the step guide and the Menu button (Ctrl K), which now lists every section; centre column widened to 9/12.
+
+## 2026-12-02 Delete project · document cards moved · admin "Client Documents" tab
+- Command Center top bar: red "Delete project" with inline confirm (uses existing DELETE /api/projects/{id}); returns to the start screen.
+- Client documents: the 3 document cards now sit below "Details that go on your documents".
+- Admin CMS → new main-admin tab "Client Documents" (`pages/admin/TradeDocsManager.jsx`, `GET /api/trade-docs/admin/records?q=`, require_admin): exporter companies + deals/buyers saved in the document form, search, CSV export. Bank account numbers are masked to last 4. Reads live data, so a project the user deletes disappears from the Deals view (company profile stays). API verified by curl; tab not browser-tested (login unavailable in preview).
