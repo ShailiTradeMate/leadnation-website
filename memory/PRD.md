@@ -314,3 +314,9 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 
 ## 2026-12-02 Field help icons (owner visual edit)
 - `Lbl` in CommandCenter.jsx takes an `info` prop; "i" tooltips added to Title, Buyer, Supplier, Payment method, Notes, the 4 assumptions, and Quantity, Margin %, Your currency, Global currency in Costing.
+
+## 2026-12-02 Command Center flow buttons + product-matched buyers
+- Project Summary card now renders at the bottom of every Command Center section (`ProjectSummary` in CommandCenter.jsx).
+- Guide top CTA replaced by in-section buttons: "Next: Compare markets" under CIF value (Costing); under the market table "See verified buyers", "I already have a buyer" (opens Documents with Buyer group open, marks buyers step done), "Next: Create documents"; "Next: Create documents" under the buyers list.
+- Buyers in the Command Center are filtered by the project's HS chapter → buyer sector map (`sectors_for_hs` in vbie.py; `/api/buyers/search?product_hs=&prefer_country=`), destination-country buyers first. Chapters with no matching sector (e.g. 71 jewellery, 93, 97) show an empty state. Public /buyers page unchanged.
+- Not browser-tested: "I already have a buyer" click path. Preview-only until redeployed.

@@ -183,6 +183,7 @@ export default function CommandCenter() {
   }), [guideStore]);
   useEffect(() => { try { setVisited(guideStore ? JSON.parse(localStorage.getItem(guideStore) || "[]") : []); } catch (_) { setVisited([]); } }, [guideStore]);
   useEffect(() => { if (cur?.lastQuote && (module === "market" || module === "buyers")) markDone(module); }, [module, cur?.lastQuote, markDone]); // eslint-disable-line
+  const [docGroup, setDocGroup] = useState("");
   const guideStep = nextGuideStep(!!cur?.lastQuote, visited);
 
   useEffect(() => { trackEvent(EVENTS.COMMAND_CENTER_OPENED); }, []);
@@ -220,17 +221,18 @@ export default function CommandCenter() {
             <main className="col-span-12 space-y-4" data-testid="cc-center">
               <NextStepGuide step={guideStep} module={module} setModule={setModule} />
               {module === "overview" && <Overview P={P} cur={cur} compliance={compliance} setModule={setModule} />}
-              {module === "costing" && <Costing P={P} cur={cur} />}
-              {module === "market" && <Market cur={cur} />}
+              {module === "costing" && <Costing P={P} cur={cur} setModule={setModule} />}
+              {module === "market" && <Market cur={cur} setModule={setModule} haveBuyer={() => { markDone("buyers"); setDocGroup("buyer"); setModule("reports"); }} />}
               {module === "compliance" && <Compliance cur={cur} compliance={compliance} loading={compLoading} />}
               {module === "simulation" && <Simulation P={P} cur={cur} />}
               {module === "documents" && <Documents P={P} cur={cur} compliance={compliance} />}
               {module === "routes" && <Routes cur={cur} />}
               {module === "risk" && <Risk cur={cur} />}
-              {module === "buyers" && <Buyers cur={cur} />}
-              {module === "reports" && <Reports P={P} cur={cur} compliance={compliance} onDownloaded={() => markDone("reports")} />}
+              {module === "buyers" && <Buyers cur={cur} setModule={setModule} />}
+              {module === "reports" && <Reports P={P} cur={cur} compliance={compliance} docGroup={docGroup} onDownloaded={() => markDone("reports")} />}
               {module === "brain" && <BrainModule cur={cur} P={P} />}
               {module === "settings" && <Settings P={P} cur={cur} />}
+              <ProjectSummary cur={cur} />
             </main>
           </div>
         </div>
@@ -403,20 +405,28 @@ function CommandPalette({ P, setModule, close }) {
 }
 
 /* ---------------- Modules ---------------- */
+function ProjectSummary({ cur }) {
+  const s = cur.summary || {}; const tc = s.currency || cur.transactionCurrency;
+  return (
+    <Card title="Project Summary" icon={Gauge} testid="cc-overview-summary">
+      <div className="grid sm:grid-cols-4 gap-3">
+        <Kpi label="Revenue (quote)" value={fmtCur(s.revenue, tc)} />
+        <Kpi label="Profit" value={fmtCur(s.profit, tc)} accent="text-emerald-300" />
+        <Kpi label="Destination" value={s.destination || "—"} />
+        <Kpi label="Status / Stage" value={`${s.status} · ${s.stage}`} />
+      </div>
+    </Card>
+  );
+}
+const NextBtn = ({ testid, onClick, children, ghost }) => (
+  <button data-testid={testid} onClick={onClick} className={`${ghost ? "btn-ghost" : "btn-primary"} !py-2.5 text-sm`}>{children} <ArrowRight size={16} weight="bold" /></button>
+);
+
 function Overview({ P, cur, compliance, setModule }) {
   const h = cur.health || {}; const s = cur.summary || {}; const q = cur.lastQuote;
   const tc = s.currency || cur.transactionCurrency;
   return (
     <>
-      <Card title="Project Summary" icon={Gauge} testid="cc-overview-summary">
-        <div className="grid sm:grid-cols-4 gap-3">
-          <Kpi label="Revenue (quote)" value={fmtCur(s.revenue, tc)} />
-          <Kpi label="Profit" value={fmtCur(s.profit, tc)} accent="text-emerald-300" />
-          <Kpi label="Destination" value={s.destination || "—"} />
-          <Kpi label="Status / Stage" value={`${s.status} · ${s.stage}`} />
-        </div>
-      </Card>
-
       <Card title="Project Health" icon={ChartBar} testid="cc-overview-health">
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
           <ScoreRing label="Overall" score={h.overall} />
@@ -446,7 +456,7 @@ function Overview({ P, cur, compliance, setModule }) {
   );
 }
 
-function Costing({ P, cur }) {
+function Costing({ P, cur, setModule }) {
   const q = cur.lastQuote; const tc = cur.transactionCurrency;
   const setCost = (k, v) => P.patchCosts(k, v);
   const fobUnit = ["exw", "packing", "inland", "thc", "customsDocs"].reduce((s, k) => s + num((cur.costs || {})[k]), 0);
@@ -527,13 +537,14 @@ function Costing({ P, cur }) {
               </div>
             ))}
           </div>
+          <div className="mt-4 flex justify-end"><NextBtn testid="cc-next-market" onClick={() => setModule("market")}>Next: Compare markets</NextBtn></div>
         </Card>
       )}
     </>
   );
 }
 
-function Market({ cur }) {
+function Market({ cur, setModule, haveBuyer }) {
   const q = cur.lastQuote; const tc = cur.transactionCurrency;
   if (!q) return <Empty msg="Add your costs first (step 1) — then we compare what buyers pay in each country." />;
   return (
@@ -550,6 +561,13 @@ function Market({ cur }) {
               <td className="text-right font-semibold text-cyan-300">{fmtCur(c.buyerTotal, tc)}</td>
             </tr>))}</tbody>
         </table>
+      </div>
+      <div className="mt-4 flex flex-col items-end gap-2" data-testid="cc-market-next">
+        <NextBtn testid="cc-next-buyers" onClick={() => setModule("buyers")}>See verified buyers</NextBtn>
+        <div className="flex gap-2 flex-wrap justify-end">
+          <NextBtn ghost testid="cc-have-buyer" onClick={haveBuyer}>I already have a buyer</NextBtn>
+          <NextBtn ghost testid="cc-next-docs" onClick={() => setModule("reports")}>Next: Create documents</NextBtn>
+        </div>
       </div>
     </Card>
   );
@@ -625,9 +643,16 @@ function Risk({ cur }) {
   );
 }
 
-function Buyers() { return <CommandBuyers />; }
+function Buyers({ cur, setModule }) {
+  return (
+    <>
+      <CommandBuyers hs={cur.hs || cur.lastQuote?.hsCode || ""} product={cur.product} country={cur.summary?.destination || cur.lastQuote?.importer?.name || ""} />
+      <div className="flex justify-end"><NextBtn testid="cc-buyers-next-docs" onClick={() => setModule("reports")}>Next: Create documents</NextBtn></div>
+    </>
+  );
+}
 
-function Reports({ P, cur, compliance, onDownloaded }) {
+function Reports({ P, cur, compliance, onDownloaded, docGroup }) {
   const q = cur.lastQuote;
   const versions = cur.versions || [];
   const { isAuthed } = useAuth();
@@ -684,7 +709,7 @@ function Reports({ P, cur, compliance, onDownloaded }) {
 
   return (
     <>
-      <TradeDocs P={P} cur={cur} onDownloaded={onDownloaded} />
+      <TradeDocs P={P} cur={cur} onDownloaded={onDownloaded} initialGroup={docGroup} />
       <Card title="Costing & compliance report" icon={FileText} testid="cc-reports">
         <p className="text-sm text-slate-300">For your own records: a branded Quote & Compliance PDF for <span className="text-cyan-300">{cur.title}</span> — includes the full cost waterfall, buyer-market comparison and the {compliance?.importer?.name || "destination"} compliance report.</p>
         <div className="flex flex-wrap gap-2 mt-4">

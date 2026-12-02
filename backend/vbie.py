@@ -195,8 +195,45 @@ async def buyers_sources():
     }
 
 
+_CH_SECTORS = [
+    (range(1, 25), ["Agri & Foods", "Import & Distribution"]),
+    (range(25, 26), ["Minerals & Metals", "Construction Works"]),
+    (range(26, 27), ["Minerals & Metals"]),
+    (range(27, 28), ["Energy & Fuels"]),
+    (range(28, 30), ["Chemicals"]),
+    (range(30, 31), ["Pharma & Medical"]),
+    (range(31, 41), ["Chemicals"]),
+    (range(41, 44), ["Leather & Footwear"]),
+    (range(44, 47), ["Home & Furnishings"]),
+    (range(47, 50), ["Print & Paper"]),
+    (range(50, 64), ["Textiles & Apparel"]),
+    (range(64, 65), ["Leather & Footwear"]),
+    (range(65, 68), ["Textiles & Apparel"]),
+    (range(68, 71), ["Construction Works", "Construction & Metals"]),
+    (range(72, 84), ["Construction & Metals", "Minerals & Metals"]),
+    (range(84, 85), ["Industrial Machinery", "Agri & Machinery", "Mining & Construction", "IT & Electronics"]),
+    (range(85, 86), ["Electrical Equipment", "IT & Electronics"]),
+    (range(86, 90), ["Automotive & Transport"]),
+    (range(90, 92), ["Instruments & Lab", "Pharma & Medical"]),
+    (range(92, 93), ["Sports & Musical"]),
+    (range(94, 95), ["Home & Furnishings"]),
+    (range(95, 96), ["Sports & Musical"]),
+    (range(96, 97), ["Print & Paper"]),
+]
+
+
+def sectors_for_hs(code: str) -> list:
+    digits = re.sub(r"\D", "", code or "")
+    if len(digits) < 2:
+        return []
+    ch = int(digits[:2])
+    return next((secs for rng, secs in _CH_SECTORS if ch in rng), [])
+
+
 @router.get("/search")
 async def search_buyers(
+    product_hs: Optional[str] = None,
+    prefer_country: Optional[str] = None,
     q: Optional[str] = None,
     country: Optional[str] = None,
     sector: Optional[str] = None,
@@ -211,6 +248,10 @@ async def search_buyers(
         query["$or"] = [{"country": country}, {"country_name": country}]
     if sector:
         query["sector"] = sector
+    categories = None
+    if product_hs is not None:
+        categories = sectors_for_hs(product_hs)
+        query["sector"] = {"$in": categories}
     if corridor:
         query["corridors"] = corridor
     if hs:
@@ -224,9 +265,19 @@ async def search_buyers(
 
     page = max(1, int(page)); limit = max(1, min(int(limit), 60))
     total = await db.entities.count_documents(query)
-    cursor = db.entities.find(query).sort("trust.score", -1).skip((page - 1) * limit).limit(limit)
+    if prefer_country:
+        cursor = db.entities.aggregate([
+            {"$match": query},
+            {"$addFields": {"_pref": {"$cond": [{"$eq": ["$country_name", prefer_country]}, 1, 0]}}},
+            {"$sort": {"_pref": -1, "trust.score": -1, "_id": 1}},
+            {"$skip": (page - 1) * limit}, {"$limit": limit}])
+    else:
+        cursor = db.entities.find(query).sort("trust.score", -1).skip((page - 1) * limit).limit(limit)
     rows = await cursor.to_list(limit)
-    return {"buyers": [_card(r) for r in rows], "total": total, "page": page, "limit": limit}
+    out = {"buyers": [_card(r) for r in rows], "total": total, "page": page, "limit": limit}
+    if categories is not None:
+        out["categories"] = categories
+    return out
 
 
 @router.get("/watchlist")

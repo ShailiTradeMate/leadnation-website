@@ -149,7 +149,7 @@ function DocCard({ doc, i, state, region, onOpen }) {
   );
 }
 
-export function TradeDocs({ P, cur, onDownloaded }) {
+export function TradeDocs({ P, cur, onDownloaded, initialGroup = "" }) {
   const { isAuthed } = useAuth();
   const region = cur.transactionCurrency === "INR" || cur.exporter === "356" ? "IN" : "INTL";
   const hdr = useCallback(() => ({ headers: { "X-Trade-Session": P.session } }), [P.session]);
@@ -158,7 +158,7 @@ export function TradeDocs({ P, cur, onDownloaded }) {
   const [details, setDetails] = useState({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [openGroup, setOpenGroup] = useState("");
+  const [openGroup, setOpenGroup] = useState(initialGroup);
   const [preview, setPreview] = useState(null);
   const fileRef = useRef(null);
   const quoteAt = cur.lastQuote?.generatedAt;

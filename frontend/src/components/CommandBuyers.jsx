@@ -4,22 +4,23 @@ import { api } from "@/lib/api";
 import { ArrowRight } from "@phosphor-icons/react";
 import BuyerDataNotice from "@/components/BuyerDataNotice";
 
-export const CommandBuyers = () => {
+export const CommandBuyers = ({ hs = "", product = "", country = "" }) => {
+  const [cats, setCats] = useState([]);
   const [q, setQ] = useState(""), [rows, setRows] = useState([]), [total, setTotal] = useState(0), [err, setErr] = useState("");
   useEffect(() => {
     let live = true;
-    const timer = setTimeout(() => api.get("/buyers/search", {params:{q, limit:12}}).then(r => {
-      if (live) {setRows(r.data.buyers); setTotal(r.data.total); setErr("");}
+    const timer = setTimeout(() => api.get("/buyers/search", {params:{q, limit:12, ...(hs ? {product_hs: hs, prefer_country: country} : {})}}).then(r => {
+      if (live) {setRows(r.data.buyers); setTotal(r.data.total); setCats(r.data.categories || []); setErr("");}
     }).catch(() => live && setErr("Unable to load buyers. Please retry.")), 250);
     return () => {live = false; clearTimeout(timer);};
-  }, [q]);
+  }, [q, hs, country]);
   return <section data-testid="cc-buyers" className="space-y-5 min-w-0">
     <BuyerDataNotice />
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold text-lg">Verified Buyers</h2><Link data-testid="cc-buyers-view-all" to="/buyers" className="btn-ghost !py-2 text-xs">All buyers <ArrowRight size={15} /></Link></div>
     <input data-testid="cc-buyers-search" aria-label="Search verified buyers" className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 outline-none" placeholder="Company, product, city, country…" value={q} onChange={e => setQ(e.target.value)} />
-    <p data-testid="cc-buyers-total" className="text-xs text-slate-400">{total.toLocaleString()} verified buyers</p>
+    <p data-testid="cc-buyers-total" className="text-xs text-slate-400">{total.toLocaleString()} verified buyers{hs && cats.length ? <> in <span className="text-cyan-300" data-testid="cc-buyers-category">{cats.join(", ")}</span>, matched to {product || `HS ${hs}`}{country && rows[0]?.country_name === country ? `. Buyers in ${country} are shown first.` : country && !q ? `. None are in ${country} yet, so buyers from other countries are shown.` : "."}</> : ""}</p>
     {err && <p data-testid="cc-buyers-error" role="alert" className="text-rose-300">{err}</p>}
     <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{rows.map(b => <Link key={b.geid} data-testid={`cc-buyer-${b.geid}`} to={`/buyers/${b.geid}`} className="border border-white/10 rounded-lg p-4 hover:border-cyan-400/50 transition-colors min-w-0"><h3 className="font-semibold text-sm break-words">{b.display_name || b.legal_name}</h3><p className="text-xs text-slate-400 mt-2">{b.country_name || b.country} · {b.sector}</p><span className="text-xs text-emerald-300" data-testid={`cc-buyer-status-${b.geid}`}>{b.trust?.band}</span></Link>)}</div>
-    {!rows.length && !err && <p data-testid="cc-buyers-empty" className="text-slate-400 text-sm">No matching buyers.</p>}
+    {!rows.length && !err && <p data-testid="cc-buyers-empty" className="text-slate-400 text-sm">{hs ? "No verified buyers in this product category yet. Tap All buyers to browse every category." : "No matching buyers."}</p>}
   </section>;
 };

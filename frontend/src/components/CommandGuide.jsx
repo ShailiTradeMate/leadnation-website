@@ -93,7 +93,9 @@ export function NextStepGuide({ step, module, setModule }) {
               <div className="font-display font-bold text-base mt-0.5" data-testid="cc-guide-title">{s.title}</div>
               <div className="text-xs text-slate-300 mt-0.5">{s.hint}</div>
             </div>
-            {onModule ? (
+            {step > 0 && GUIDE_STEPS[step - 1].key === module ? (
+              <span className="text-xs text-cyan-200 inline-flex items-center gap-1.5" data-testid="cc-guide-below"><ArrowDown size={16} weight="bold" className="guide-nudge-y" /> Use the button at the bottom of this section</span>
+            ) : onModule ? (
               <span className="text-xs text-cyan-200 inline-flex items-center gap-1.5" data-testid="cc-guide-here"><ArrowDown size={16} weight="bold" className="guide-nudge-y" /> Do this just below</span>
             ) : (
               <button data-testid="cc-guide-next" onClick={() => setModule(s.key)} className="btn-primary !py-2.5">
