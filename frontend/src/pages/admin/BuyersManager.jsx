@@ -210,21 +210,26 @@ export default function BuyersManager() {
                     {growth.added >= 0 ? "+" : ""}{growth.added?.toLocaleString()}
                   </span>
                   <span className="text-slate-500 ml-2" data-testid="buyer-growth-losses">
-                    · {growth.daysWithLoss === 0 ? "no day lost buyers" : `${growth.daysWithLoss} day(s) with a net loss`}
+                    · {growth.daysWithLoss === 0 ? "no cycle lost buyers" : `${growth.daysWithLoss} cycle(s) with a net loss`}
                   </span>
                 </div>
               </div>
               <div className="flex items-end gap-[3px] h-16" data-testid="buyer-growth-chart">
-                {growth.points.slice(-45).map((p, i, arr) => {
-                  const max = Math.max(...arr.map((x) => x.active)) || 1;
+                {(() => {
+                  const arr = growth.points.slice(-45);
+                  const max = Math.max(...arr.map((x) => x.active));
                   const min = Math.min(...arr.map((x) => x.active));
-                  const h = 12 + ((p.active - min) / Math.max(max - min, 1)) * 52;
-                  return (
-                    <div key={p.at || i} title={`${new Date(p.at).toLocaleDateString()} · ${p.active.toLocaleString()} buyers · ${p.net ?? 0 >= 0 ? "+" : ""}${p.net ?? 0} net`}
-                      style={{ height: `${h}px` }}
-                      className={`flex-1 rounded-t-sm transition-colors ${(p.net || 0) < 0 ? "bg-rose-400/70" : "bg-cyan-400/50 hover:bg-cyan-300/80"}`} />
-                  );
-                })}
+                  return arr.map((p, i) => {
+                    const h = 12 + ((p.active - min) / Math.max(max - min, 1)) * 52;
+                    const net = p.net ?? 0;
+                    return (
+                      <div key={p.at || i}
+                        title={`${new Date(p.at).toLocaleDateString()} · ${p.active.toLocaleString()} buyers · ${net >= 0 ? "+" : ""}${net} net`}
+                        style={{ height: `${h}px` }}
+                        className={`flex-1 rounded-t-sm transition-colors ${net < 0 ? "bg-rose-400/70" : "bg-cyan-400/50 hover:bg-cyan-300/80"}`} />
+                    );
+                  });
+                })()}
               </div>
               <div className="text-[10px] text-slate-500 mt-2">
                 Cycle log kept since {growth.logRetention?.oldestCycle ? new Date(growth.logRetention.oldestCycle).toLocaleDateString() : "—"} ·

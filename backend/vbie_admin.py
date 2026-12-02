@@ -745,7 +745,8 @@ async def engine_history(limit: int = 40, _: dict = Depends(require_admin)):
 async def engine_growth(days: int = 90, _: dict = Depends(require_admin)):
     """Day-by-day buyer count from the cycle log — proves whether the base ever shrank."""
     since = (datetime.now(timezone.utc) - timedelta(days=max(1, min(days, 365)))).isoformat()
-    cycles = await db.vbie_cycles.find({"at": {"$gte": since}}).sort("at", 1).to_list(1000)
+    cycles = await db.vbie_cycles.find({"at": {"$gte": since}}).sort("at", -1).to_list(2000)
+    cycles.reverse()
     points, prev = [], None
     for c in cycles:
         active = c.get("active_buyers")
@@ -762,7 +763,7 @@ async def engine_growth(days: int = 90, _: dict = Depends(require_admin)):
     drops = [p for p in points if (p["net"] or 0) < 0]
     oldest = await db.vbie_cycles.find({}).sort("at", 1).limit(1).to_list(1)
     return {
-        "days": days,
+        "days": max(1, min(days, 365)),
         "points": points,
         "first": points[0]["active"] if points else None,
         "latest": points[-1]["active"] if points else None,

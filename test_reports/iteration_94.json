@@ -1,0 +1,40 @@
+{
+  "summary": "Read-only check of the new GET /api/buyers/admin/engine/growth endpoint and the 'Buyer base · last 90 days' panel in the Buyers manager, plus regression checks on the other engine and analytics endpoints. Backend: 8 of 8 pytest tests passed. The response shape is correct and the net math checks out: net is null on the first point and equals active minus the previous active after that. first, latest, added and daysWithLoss agree with the points array. Preview returns first 22740, latest 33111, added 10371, daysWithLoss 0 and 20 points. logRetention is cyclesStored 53, oldestCycle 2026-08-03, jobRunsStored 450, archivedDuplicates 84. The days param works: days=7 gives no more points than days=90, days=9999, 0 and -5 return 200, and days=abc returns 422. Calls with no token or a garbage Bearer token return 401. The 403 case was not tested because no non-admin account exists; require_admin also returns 401 rather than 403 for any non-admin. The engine status, history, health and checkpoints endpoints and analytics all return 200 with an admin token and 401 without one. Frontend: signed in at /admin-login as admin@vametra.com and opened the Verified Buyers tab. After clicking 'Operations & reports' the panel shows summary '22,740 → 33,111 +10,371 · no day lost buyers', 20 chart bars and the log-retention line. No console errors, no failed /api calls. The directory list (34,276 records, 1372 pages), Recurring Intelligence Engine with recent cycles, Engine Monitoring jobs table, checkpoints, history and QA blocks all render. No write or trigger actions were clicked.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/buyers/admin/engine/growth", "issue": "The response field 'days' echoes the raw input (e.g. 9999 or -5), not the clamped 1..365 value actually used."},
+      {"endpoint": "GET /api/buyers/admin/engine/growth", "issue": "Uses .sort('at', 1).to_list(1000). With more than 1000 cycles in the window (365 days of several cycles per day) the newest cycles would be cut off, so 'latest' would be stale. Sort descending and then reverse, or aggregate per day."},
+      {"endpoint": "GET /api/buyers/admin/engine/growth", "issue": "Points are per cycle, not per day: 53 cycles are stored but only 20 have active_buyers. The field is still named 'daysWithLoss', and two cycles on the same day would be counted separately."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "BuyersManager buyer-growth-chart bar tooltip", "issue": "Operator precedence bug in the bar tooltip: `${p.net ?? 0 >= 0 ? '+' : ''}` is parsed as `p.net ?? (0>=0)`. Any non-zero net, negative included, gets a '+', so a loss would read '+-120 net'. Fix: `${(p.net ?? 0) >= 0 ? '+' : ''}`.", "selector": "[data-testid=buyer-growth-chart] > div[title]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Buyers tab load", "issue": "The panel (like the whole engine section) only appears after clicking 'Operations & reports', because loadMeta is not run on mount. If the owner is meant to see it right away, he has to know to click that button. This is existing lazy-load behaviour, not a regression.", "affected_selectors": ["[data-testid=buyers-load-operations]", "[data-testid=buyer-growth-panel]"]}
+    ],
+    "design_issues": [
+      {"screen": "Recurring Intelligence Engine", "issues": ["The 'Approved sources' card showed '—' in the screenshot (legal state not populated at render time, likely an existing issue). Worth a quick look."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_buyer_growth_iter94.py", "/app/test_reports/pytest/pytest_iter94.xml"],
+  "action_items": [
+    "Fix the tooltip sign precedence in BuyersManager.jsx (around line 223): (p.net ?? 0) >= 0",
+    "Optional: return the clamped days value in the response, and avoid cutting off the newest cycles when there are more than 1000 (sort desc + reverse)",
+    "Optional: load the growth panel automatically when the Buyers tab opens, so the owner sees it without clicking 'Operations & reports'"
+  ],
+  "critical_code_review_comments": [
+    "engine_growth: to_list(1000) on an ascending sort keeps the oldest cycles and drops the newest when there are too many",
+    "require_admin returns 401 for authenticated non-admins; 403 would be the more correct status (no non-admin account available to verify)",
+    "BuyersManager.jsx: max/min are recomputed inside the map for every bar (O(n^2)); trivial at 45 bars"
+  ],
+  "updated_files": ["/app/backend/tests/test_buyer_growth_iter94.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% (one low-priority tooltip bug)"},
+  "test_credentials": "admin@vametra.com / Shiv@12345 (Firebase REST sign-in)",
+  "seed_data_creation": "None. Only GET requests; nothing triggered or modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The growth panel renders inside admin-intel-engine only after clicking data-testid=buyers-load-operations on the Verified Buyers tab (admin-tab-buyers). Do not click audit, ingest, run-cycle or the job run buttons. Regression file: backend/tests/test_buyer_growth_iter94.py (run with -p no:xdist -o addopts='' if needed)."
+}
