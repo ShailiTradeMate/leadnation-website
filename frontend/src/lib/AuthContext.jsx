@@ -161,9 +161,9 @@ export function AuthProvider({ children }) {
     login: (email, pw) => signInWithEmailAndPassword(auth, email, pw),
     loginWithCustomerId,
     signup: async (email, pw) => {
-      const cred = await createUserWithEmailAndPassword(auth, email, pw);
-      try { await sendEmailVerification(cred.user); } catch (_) {}
-      return cred;
+      // Email verification is optional for now (owner's call) — no automatic
+      // verification mail on sign-up. resendVerification() stays available.
+      return createUserWithEmailAndPassword(auth, email, pw);
     },
     register: async (body) => {
       const { data: d } = await authApi.post("/onboarding/register", body);

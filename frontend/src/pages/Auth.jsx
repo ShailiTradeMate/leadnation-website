@@ -2,7 +2,7 @@ import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import React, { useState } from "react";
 import { Link, useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
-import { GoogleLogo, CircleNotch, SignOut, CheckCircle, WarningCircle } from "@phosphor-icons/react";
+import { GoogleLogo, CircleNotch, SignOut, CheckCircle } from "@phosphor-icons/react";
 import SEO from "@/components/SEO";
 import { trackEvent, EVENTS } from "@/lib/analytics";
 import { COUNTRY_CODES, CC_BY_ISO, toE164 } from "@/lib/countryCodes";
@@ -273,13 +273,13 @@ export function Account() {
         <Row label="Platform role" value={u.role || "user"} />
         <div className="flex items-center justify-between glass rounded-xl px-4 py-3">
           <span className="text-sm text-slate-400">Email verified</span>
-          <span data-testid="account-verified-status" className={`text-sm flex items-center gap-1 ${verified ? "text-emerald-300" : "text-amber-300"}`}>
-            {verified ? <><CheckCircle size={15} weight="fill" /> Verified</> : <><WarningCircle size={15} weight="fill" /> Not verified</>}
+          <span data-testid="account-verified-status" className={`text-sm flex items-center gap-1 ${verified ? "text-emerald-300" : "text-slate-400"}`}>
+            {verified ? <><CheckCircle size={15} weight="fill" /> Verified</> : "Not verified · optional"}
           </span>
         </div>
         {!verified && (
           <div className="glass rounded-xl p-4 space-y-3" data-testid="account-verify-card">
-            <div className="text-sm text-slate-300">Verify your email to unlock everything. Tap <span className="text-cyan-300">Send verification code</span> and enter the code we email you.</div>
+            <div className="text-sm text-slate-300">Your account works fully without this. If you'd like the verified badge on your email, tap <span className="text-cyan-300">Send verification code</span> and enter the code we email you.</div>
             <div className="flex gap-2">
               <input data-testid="account-otp-input" value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="Enter verification code" className="glass rounded-xl px-4 py-2.5 outline-none flex-1" />
               <button data-testid="account-verify-otp" onClick={doVerify} disabled={verifying} className="btn-primary !py-2.5 disabled:opacity-50">{verifying ? <CircleNotch size={15} className="animate-spin" /> : "Verify"}</button>
