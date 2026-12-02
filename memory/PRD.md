@@ -308,3 +308,6 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Command Center top bar: red "Delete project" with inline confirm (uses existing DELETE /api/projects/{id}); returns to the start screen.
 - Client documents: the 3 document cards now sit below "Details that go on your documents".
 - Admin CMS → new main-admin tab "Client Documents" (`pages/admin/TradeDocsManager.jsx`, `GET /api/trade-docs/admin/records?q=`, require_admin): exporter companies + deals/buyers saved in the document form, search, CSV export. Bank account numbers are masked to last 4. Reads live data, so a project the user deletes disappears from the Deals view (company profile stays). API verified by curl; tab not browser-tested (login unavailable in preview).
+
+## 2026-12-02 Command Center trim 2 (owner visual edit)
+- Removed the right-hand Vametra AI Brain panel (workspace is now full width), the "Next action" box in Project Summary and the alert/task buttons on the Overview (card now shows only the best-market line when a quote exists). Brain is still reachable from Menu → Brain.

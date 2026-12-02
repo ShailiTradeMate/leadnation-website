@@ -217,7 +217,7 @@ export default function CommandCenter() {
           <TopBar P={P} cur={cur} openPalette={() => setPalette(true)} />
           <div className="grid grid-cols-12 gap-4 mt-4">
             {/* CENTER */}
-            <main className="col-span-12 lg:col-span-9 space-y-4" data-testid="cc-center">
+            <main className="col-span-12 space-y-4" data-testid="cc-center">
               <NextStepGuide step={guideStep} module={module} setModule={setModule} />
               {module === "overview" && <Overview P={P} cur={cur} compliance={compliance} setModule={setModule} />}
               {module === "costing" && <Costing P={P} cur={cur} />}
@@ -232,10 +232,6 @@ export default function CommandCenter() {
               {module === "brain" && <BrainModule cur={cur} P={P} />}
               {module === "settings" && <Settings P={P} cur={cur} />}
             </main>
-            {/* RIGHT BRAIN PANEL */}
-            <aside className="col-span-12 lg:col-span-3">
-              <BrainPanel P={P} cur={cur} setModule={setModule} />
-            </aside>
           </div>
         </div>
       )}
@@ -410,11 +406,6 @@ function CommandPalette({ P, setModule, close }) {
 function Overview({ P, cur, compliance, setModule }) {
   const h = cur.health || {}; const s = cur.summary || {}; const q = cur.lastQuote;
   const tc = s.currency || cur.transactionCurrency;
-  const alerts = [];
-  if (!q) alerts.push(["Complete your costing to unlock analysis", "costing"]);
-  if (h.risk?.color === "rose") alerts.push(["Risk score is low — review payment terms", "risk"]);
-  if (h.compliance?.value < 60) alerts.push(["Compliance incomplete — confirm duties & documents", "compliance"]);
-  if ((cur.documents || []).length === 0) alerts.push(["No documents prepared yet", "documents"]);
   return (
     <>
       <Card title="Project Summary" icon={Gauge} testid="cc-overview-summary">
@@ -423,10 +414,6 @@ function Overview({ P, cur, compliance, setModule }) {
           <Kpi label="Profit" value={fmtCur(s.profit, tc)} accent="text-emerald-300" />
           <Kpi label="Destination" value={s.destination || "—"} />
           <Kpi label="Status / Stage" value={`${s.status} · ${s.stage}`} />
-        </div>
-        <div className="mt-3 glass rounded-2xl p-4 flex items-start gap-3">
-          <Sparkle size={18} weight="duotone" className="text-cyan-300 mt-0.5" />
-          <div className="text-sm"><span className="text-cyan-300 font-medium">Next action:</span> {s.nextAction}</div>
         </div>
       </Card>
 
@@ -442,18 +429,11 @@ function Overview({ P, cur, compliance, setModule }) {
         </div>
       </Card>
 
-      <Card title="Executive Dashboard · Alerts & Tasks" icon={Warning} testid="cc-overview-alerts">
-        {alerts.length ? (
-          <div className="space-y-2">
-            {alerts.map(([t, mod], i) => (
-              <button key={i} onClick={() => setModule(mod)} className="w-full text-left glass rounded-xl px-4 py-2.5 hover:border-cyan-400/30 flex items-center gap-2 text-sm">
-                <Warning size={14} className="text-amber-300" /> {t} <ArrowRight size={13} className="ml-auto text-cyan-300" />
-              </button>
-            ))}
-          </div>
-        ) : <div className="text-sm text-emerald-300">All clear — your project is on track.</div>}
-        {q?.comparison?.[0] && <div className="mt-3 text-xs text-slate-400">📈 Best market: <span className="text-cyan-300">{q.comparison[0].country}</span> (lowest buyer landed cost). FX source: live (open.er-api.com).</div>}
-      </Card>
+{q?.comparison?.[0] && (
+        <Card title="Best market" icon={ChartBar} testid="cc-overview-alerts">
+          <div className="text-xs text-slate-400">📈 Best market: <span className="text-cyan-300">{q.comparison[0].country}</span> (lowest buyer landed cost). FX source: live (open.er-api.com).</div>
+        </Card>
+      )}
 
       <Card title="Activity Timeline" icon={Clock} testid="cc-overview-timeline">
         <div className="space-y-2 max-h-64 overflow-auto">
@@ -1037,45 +1017,6 @@ function Settings({ P, cur }) {
   );
 }
 
-/* ---------------- Right Brain panel ---------------- */
-function BrainPanel({ P, cur, setModule }) {
-  const h = cur.health || {};
-  const warnings = [];
-  if (h.risk?.color === "rose") warnings.push("High payment/currency risk");
-  if (h.compliance?.value < 60) warnings.push("Compliance not confirmed");
-  if (h.profitability?.value < 40) warnings.push("Thin margin — review pricing");
-  const q = cur.lastQuote;
-  return (
-    <div className="glass-strong rounded-3xl p-4 lg:sticky lg:top-4 space-y-4" data-testid="cc-brain-panel">
-      <div className="flex items-center gap-2"><Brain size={18} weight="duotone" className="text-cyan-300" /><span className="font-display font-bold">Vametra AI Brain</span><SourceBadge kind="brain" /></div>
-
-      <div>
-        <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Recommendations</div>
-        {P.insightsLoading && <div className="text-xs text-slate-400 flex items-center gap-2"><CircleNotch size={12} className="animate-spin" /> Analysing…</div>}
-        {!P.insightsLoading && P.insights ? <div className="text-sm max-h-72 overflow-auto"><MD text={P.insights} /></div>
-          : !P.insightsLoading && <div className="text-xs text-slate-500">Complete your costing — the Brain will analyse savings, the best market and risks here.</div>}
-      </div>
-
-      {warnings.length > 0 && (
-        <div><div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Warnings</div>
-          <div className="space-y-1.5">{warnings.map((w, i) => <div key={i} className="text-xs text-amber-300 flex items-center gap-2"><Warning size={12} /> {w}</div>)}</div>
-        </div>
-      )}
-
-      <div>
-        <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Quick actions</div>
-        <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => setModule("brain")} className="glass rounded-xl px-3 py-2 text-xs hover:border-cyan-400/30 flex items-center gap-1.5"><Brain size={13} className="text-cyan-300" /> Ask</button>
-          <button onClick={() => setModule("reports")} className="glass rounded-xl px-3 py-2 text-xs hover:border-cyan-400/30 flex items-center gap-1.5"><Printer size={13} className="text-cyan-300" /> Export PDF</button>
-          <button onClick={() => setModule("market")} className="glass rounded-xl px-3 py-2 text-xs hover:border-cyan-400/30 flex items-center gap-1.5"><ChartBar size={13} className="text-cyan-300" /> Markets</button>
-          <button onClick={() => setModule("compliance")} className="glass rounded-xl px-3 py-2 text-xs hover:border-cyan-400/30 flex items-center gap-1.5"><ShieldCheck size={13} className="text-cyan-300" /> Compliance</button>
-        </div>
-      </div>
-
-      {q?.comparison?.[0] && <div className="text-xs text-slate-400 border-t border-white/10 pt-3">Best market now: <span className="text-cyan-300 font-medium">{q.comparison[0].country}</span></div>}
-    </div>
-  );
-}
 
 /* ---------------- small helpers ---------------- */
 const Lbl = ({ t, children, className = "" }) => (
