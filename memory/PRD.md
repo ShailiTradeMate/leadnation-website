@@ -267,3 +267,15 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Backend `admin_ops.py`: `GET /api/admin/users/{uid}/nudge[?note=]` (preview + history) and `POST /api/admin/users/{uid}/nudge {channel: email|whatsapp|both, note}` → sends the `verify_nudge` email (customer To, **admin@vametra.com in CC**, reply-to admin), logs `db.verification_nudges` + an admin contact note + audit entry. Guards: 400 if already applied (status other than not_applied/rejected), 400 for missing email / unusable mobile (WhatsApp link checked before the email is sent).
 - Templates: `emailer.BUILDERS["verify_nudge"]` (benefits, documents needed, links to `/verify` and `/account`) and admin-editable WhatsApp template `wa_templates.DEFAULTS["verify_nudge"]` + new server-side `wa_templates.render()`; new placeholders `verify_link`, `account_link`. Editable from Admin CMS → WhatsApp tab.
 - Verified: iteration_93 backend 14/14 + frontend 100% (main admin and sub-admin scope, 401/403/400 guards, template PUT/reset). Nothing was ever sent to the real customer 00023 — previews only.
+
+## 2026-12-02 Buyer-base audit + growth log panel (iterations 94–95)
+- Owner asked whether buyers are being lost and whether 3 months of logs exist. **Answer: nothing is being lost.**
+  - PRODUCTION (vametra.com, DB `vametra-whatsapp-test_database`): 23,347 active buyers on 2 Dec, rising every single day — 21,261 (25 Nov) → 23,347 (2 Dec); +235 in 24h, +2,090 this week, +11,530 this month. Dedupe hard-deletes 0–1/day. Job history back to 31 Oct.
+  - PREVIEW (DB `leadnation`): 34,276 buyers — this is the "30K+" figure the owner remembered. The two databases are completely separate; production started cold at first deploy and is building its own base.
+  - Over 365 days of preview cycles the only net dips were −1, −2 and −3 records, each matching a duplicate merge (originals archived in `vbie_archive`, 84 so far).
+- **Logs retained with no TTL**: `vbie_cycles` (53 docs, oldest 2026-08-03), `vbie_job_history` (450 runs), `vbie_archive` (merged duplicates). Nothing is purged.
+- NEW `GET /api/buyers/admin/engine/growth?days=90` (clamped 1–365): per-cycle buyer count trend with net change, merged/hard-deleted counts, cycles with a net loss, and log-retention stats. Surfaced as the **"Buyer base · last 90 days"** panel (mini bar chart, red bar on any net loss) in Admin → Verified Buyers → Operations & reports.
+- Verified: iteration_94 (8/8 backend, frontend 100%) + iteration_95 re-verification after fixes (clamped `days`, newest-cycle sort fix, tooltip sign fix).
+
+## 2026-12-02 Email verification no longer forced
+- Owner's instruction: do not force email verification for now. Removed the automatic Firebase verification email on sign-up (`AuthContext.signup`) and the "Verify your email to unlock everything" warning on the legacy account panel (now "Not verified · optional"). Confirmed there is **no email-verification gate** anywhere in the backend, the live account page, `/verify` (Verified Buyer application) or the tools. `resendVerification()` is still available for the day the rule is switched on.

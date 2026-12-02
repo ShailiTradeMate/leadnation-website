@@ -1,0 +1,24 @@
+{
+  "summary": "Read-only verification of the iteration_94 fixes. Backend: 8 of 8 tests passed in test_buyer_growth_iter95.py. The days field now returns the clamped value: 9999 gives 365, 7 gives 7, 90 gives 90, 0 and -5 give 1, 365 gives 365. Points are sorted oldest first and the net math holds. Every point falls inside the requested window. Point counts are 3 (days=7), 20 (days=90) and 37 (days=9999), matching the main agent's curl results. latest is 33111 in all three windows, the same as the newest vbie_cycles doc in Mongo that has active_buyers (2026-12-02T10:13:14, 33111), so the sort desc + reverse fix keeps the newest cycles. Unauthenticated calls return 401. Frontend: signed in at /admin-login as admin@vametra.com, opened the Verified Buyers tab and clicked Operations & reports. buyer-growth-panel renders with summary '22,740 → 33,111 +10,371 · no cycle lost buyers', buyer-growth-losses reads '· no cycle lost buyers', and the chart has 20 bars. Hovering the last bar shows the tooltip '12/2/2026 · 33,111 buyers · +180 net'. No tooltip contains '+-'. No console errors and no failed /api calls after login. The Recurring Intelligence Engine, Engine Monitoring, directory list (page 1 of 1372) and checkpoints all render. No trigger, write or delete actions were clicked.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Buyer growth chart tooltip", "issues": ["The first bar has no previous cycle, so its net is null. The tooltip shows '+0 net' for it; 'baseline' might be clearer. Cosmetic only."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_buyer_growth_iter95.py", "/app/test_reports/pytest/pytest_iter95.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "The negative-net tooltip path ('-N net' and the rose bar colour) could not be checked against live data because no cycle has lost buyers. Code review shows `net = p.net ?? 0` with `${net >= 0 ? '+' : ''}${net}`, which is correct.",
+    "Unchanged from iteration_94: points are one per cycle, but the field is still called daysWithLoss (the UI copy now says 'cycle'). The UI title says 'last 90 days' but shows only the last 45 points (slice(-45)); today there are only 20."
+  ],
+  "updated_files": ["/app/backend/tests/test_buyer_growth_iter95.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin@vametra.com / Shiv@12345 (/admin-login, Firebase REST sign-in for API tests)",
+  "seed_data_creation": "None. GET requests and a read-only Mongo query only.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Admin login testids: admin-login-username, admin-login-password, admin-login-submit (no type=submit selector). Then go to admin-tab-buyers, then buyers-load-operations, then buyer-growth-panel. Run the regression with: pytest tests/test_buyer_growth_iter95.py -p no:xdist -o addopts=''. Do not click Run daily cycle, Run full refresh, Run now or Hard Delete."
+}

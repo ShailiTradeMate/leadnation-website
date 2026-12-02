@@ -1,6 +1,6 @@
 # VBIE Data Quality & Compliance Report
 
-Generated: 2026-12-02T13:19:52.306843+00:00
+Generated: 2026-12-02T13:27:07.747664+00:00
 Total buyers: **34276**
 Overall: **✅ PASS**
 
