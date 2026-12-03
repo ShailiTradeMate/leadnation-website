@@ -136,6 +136,7 @@ class ProjectIn(BaseModel):
     quantity: float = 1
     unit: str = "unit"
     destinationPort: str = ""
+    loadingPort: str = ""
     transactionCurrency: str = "USD"
     globalCurrency: str = "EUR"
     marginPct: float = 0
@@ -208,7 +209,7 @@ class ProjectUpdate(BaseModel):
 
 
 ALLOWED = {"title", "product", "hs", "exporter", "importer", "incoterm", "quantity", "unit",
-           "destinationPort", "transactionCurrency", "globalCurrency", "marginPct", "buyer", "supplier",
+           "destinationPort", "loadingPort", "transactionCurrency", "globalCurrency", "marginPct", "buyer", "supplier",
            "paymentMethod", "shipmentMode", "containerType", "costs", "assumptions",
            "notes", "stage", "lastQuote", "documents", "status", "isTemplate"}
 

@@ -462,6 +462,8 @@ function Costing({ P, cur, setModule }) {
   const fobUnit = ["exw", "packing", "inland", "thc", "customsDocs"].reduce((s, k) => s + num((cur.costs || {})[k]), 0);
   const cifUnit = fobUnit + num((cur.costs || {}).freight) + num((cur.costs || {}).insurance);
   const [ports, setPorts] = useState([]);
+  const [loadPorts, setLoadPorts] = useState([]);
+  useEffect(() => { api.get("/command-center/ports", { params: { country: cur.exporter } }).then(({ data }) => setLoadPorts(data.ports || [])).catch(() => {}); }, [cur.exporter]);
   const [autoBusy, setAutoBusy] = useState(false);
   const [autoNote, setAutoNote] = useState("");
   const unitLabel = (UNITS.find((u) => u[0] === cur.unit) || [null, cur.unit])[1];
@@ -494,6 +496,10 @@ function Costing({ P, cur, setModule }) {
           <Lbl t={<span className="inline-flex items-center gap-1">Incoterm <InfoTip text={INCOTERM_INFO[cur.incoterm]} /></span>}>
             <ResponsiveSelect data-testid="cc-incoterm" className={inputCls} value={cur.incoterm} onChange={(e) => P.update({ incoterm: e.target.value }, `Incoterm → ${e.target.value}`)}>{INCOTERMS.map((i) => <option key={i} value={i}>{`${i} — ${INCOTERM_INFO[i].split("—")[0].trim()}`}</option>)}</ResponsiveSelect>
           </Lbl>
+          <Lbl t="Port of loading" info="The port or airport in your country where the goods are loaded. It prints on your quotation, invoices and packing list, and for FOB it is the named place your price is based on.">
+            <ResponsiveSelect data-testid="cc-load-port" className={inputCls} value={cur.loadingPort || ""} onChange={(e) => P.update({ loadingPort: e.target.value }, `Port of loading → ${e.target.value}`)}>
+              <option value="">— Select port —</option>{loadPorts.map((p) => <option key={p} value={p}>{p}</option>)}
+            </ResponsiveSelect></Lbl>
           <Lbl t={<span className="inline-flex items-center gap-1">Destination port <InfoTip text="The buyer's port/airport of discharge. It refines freight and the Incoterm delivery point for accurate pricing." /></span>}>
             <ResponsiveSelect data-testid="cc-dest-port" className={inputCls} value={cur.destinationPort || ""} onChange={(e) => P.update({ destinationPort: e.target.value }, `Destination port → ${e.target.value}`)}>
               <option value="">— Select port —</option>{ports.map((p) => <option key={p} value={p}>{p}</option>)}

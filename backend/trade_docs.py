@@ -131,6 +131,7 @@ def _details(p):
         "hs8": p.get("hs") or (p.get("lastQuote") or {}).get("hsCode") or "",
         "packing": "Export standard packing as per buyer's requirement",
         "portDischarge": p.get("destinationPort") or "", "finalDestination": dest,
+        "portLoading": p.get("loadingPort") or "",
         "preCarriage": "By Road",
         "paymentTerms": p.get("paymentMethod") or "30% advance by T/T, balance 70% against copy of Bill of Lading",
         "leadTime": "20-25 days from receipt of advance payment or workable L/C",

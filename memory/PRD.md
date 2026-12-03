@@ -342,3 +342,7 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 ## 2026-12-03 — Buyer paging + more auto-fill
 - Command Center buyers list: prev/next arrows (12 per page, `page` param of /api/buyers/search).
 - Documents auto-fill: packages / net weight / volume from project quantity+unit; company name, email, phone, city, state, website, signatory from the signed-in account profile (`profiles`, `do_users_cache`) when the company profile is blank. Port of loading and invoice number are deliberately not guessed.
+
+## 2026-12-03 — Port of loading picker
+- Project field `loadingPort` (costing Trade Lane picker, ports of exporter country) → default for documents `portLoading`.
+- Buyer count note: Command Center list uses the same PUBLIC_Q as /buyers (active, not merged/deleted, has_contact). Preview DB count = 32,817 on 2026-12-03 (all source_verified, 32,790 with both email+phone). No filter change made.
