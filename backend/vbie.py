@@ -42,7 +42,7 @@ from vbie_core import (SOURCES_SEED, _SOURCE_BY_ID, _now, _iso, _stable_geid,
                        evidence_source_labels, public_source_labels, public_evidence)
 
 router = APIRouter(prefix="/buyers")
-from buyer_membership import BUYER_Q, PUBLIC_Q, entity_query
+from buyer_membership import BUYER_Q, PUBLIC_Q, entity_query, has_full_contact
 logger = logging.getLogger(__name__)
 
 
@@ -322,7 +322,7 @@ async def match_company(name: str = Query(""), country: str = Query(""),
 @router.get("/{geid}")
 async def get_buyer(geid: str, authorization: Optional[str] = Header(default=None)):
     e = await db.entities.find_one(entity_query(geid))
-    if not e or e.get("admin_deleted") or e.get("status") != "active":
+    if not e or e.get("admin_deleted") or e.get("status") != "active" or not (e.get("merged_into") or has_full_contact(e)):
         raise HTTPException(status_code=404, detail="Buyer not found")
     # follow merges
     hops = 0

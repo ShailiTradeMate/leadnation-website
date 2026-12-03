@@ -12,7 +12,13 @@ from firebase_auth import require_user
 router = APIRouter(prefix="/buyer-membership")
 BUYER_Q = {"$or": [{"entity_type": "buyer"}, {"verified_buyer": True}]}
 PUBLIC_Q = {"$and": [BUYER_Q], "status": "active", "merged_into": None,
-            "admin_deleted": {"$ne": True}, "has_contact": True}
+            "admin_deleted": {"$ne": True}, "has_contact": True,
+            "contact.email": {"$nin": [None, ""]}, "contact.phone": {"$nin": [None, ""]}}
+
+
+def has_full_contact(e):
+    c = e.get("contact") or {}
+    return bool(str(c.get("email") or "").strip() and str(c.get("phone") or "").strip())
 
 
 def now():
