@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { downloadDoc } from "@/lib/tradeDocs";
-import { X, CircleNotch, FilePdf, FileDoc, LockKey, CrownSimple, WarningCircle, User, Star } from "@phosphor-icons/react";
+import { X, CircleNotch, FilePdf, FileDoc, LockKey, CrownSimple, WarningCircle, User, Star, ArrowSquareOut } from "@phosphor-icons/react";
 
 const TITLES = { quotation: "Quotation", proforma: "Proforma Invoice", commercial: "Commercial Invoice" };
 
@@ -29,7 +29,7 @@ function Plans({ region, pay }) {
   );
 }
 
-function Actions({ docKey, cur, state, region, hdr, reload, pay, onDownloaded }) {
+function Actions({ docKey, cur, state, region, hdr, reload, pay, onDownloaded, goToField }) {
   const [busy, setBusy] = useState("");
   const acc = state?.access || {};
   const a = acc[docKey] || {};
@@ -57,8 +57,15 @@ function Actions({ docKey, cur, state, region, hdr, reload, pay, onDownloaded })
   if (missing.length) return (
     <div data-testid="td-gate-missing">
       <div className="font-display font-bold flex items-center gap-2 text-amber-300"><WarningCircle size={18} /> Add these details to download</div>
-      <ul className="mt-2 space-y-1 text-xs text-slate-300 list-disc pl-5">{missing.map((m) => <li key={m.scope + m.key}>{m.label}</li>)}</ul>
-      <p className="text-[11px] text-slate-500 mt-2">Close this preview and fill the amber fields.</p>
+      <ul className="mt-2 space-y-1 text-xs">{missing.map((m) => (
+        <li key={m.scope + m.key}>
+          <button type="button" data-testid={`td-missing-link-${m.key}`} onClick={() => goToField?.(m)}
+            className="text-left text-cyan-300 underline underline-offset-2 decoration-cyan-400/40 hover:text-cyan-200 hover:decoration-cyan-300 transition-colors flex items-start gap-1.5">
+            <ArrowSquareOut size={13} weight="bold" className="mt-0.5 shrink-0 opacity-70" />{m.label}
+          </button>
+        </li>
+      ))}</ul>
+      <p className="text-[11px] text-slate-500 mt-2">Tap any field above and we will take you straight to it.</p>
     </div>
   );
   const canGet = a.unlocked || a.freeAvailable;
@@ -90,7 +97,7 @@ function Actions({ docKey, cur, state, region, hdr, reload, pay, onDownloaded })
   );
 }
 
-export function DocPreviewModal({ docKey, cur, state, region, hdr, reload, close, pay, onDownloaded }) {
+export function DocPreviewModal({ docKey, cur, state, region, hdr, reload, close, pay, onDownloaded, goToField }) {
   const [pages, setPages] = useState(null);
   const [err, setErr] = useState(false);
   useEffect(() => {
@@ -116,7 +123,7 @@ export function DocPreviewModal({ docKey, cur, state, region, hdr, reload, close
             {(pages || []).map((src, i) => <img key={i} src={src} alt={`${TITLES[docKey]} page ${i + 1}`} draggable={false} className="w-full rounded shadow-lg mb-3 last:mb-0 pointer-events-none" data-testid={`td-preview-page-${i}`} />)}
           </div>
           <div className="glass rounded-2xl p-4 h-fit lg:sticky lg:top-4">
-            <Actions docKey={docKey} cur={cur} state={state} region={region} hdr={hdr} reload={reload} pay={pay} onDownloaded={onDownloaded} />
+            <Actions docKey={docKey} cur={cur} state={state} region={region} hdr={hdr} reload={reload} pay={pay} onDownloaded={onDownloaded} goToField={goToField} />
           </div>
         </div>
       </div>

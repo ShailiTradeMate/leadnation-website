@@ -185,6 +185,15 @@ export function TradeDocs({ P, cur, onDownloaded, initialGroup = "" }) {
     finally { setSaving(false); }
   };
   const open = async (key) => { if (dirty) await save(); setPreview(key); };
+  const goToField = (m) => {
+    const g = GROUPS.find((gr) => gr.scope === m.scope && gr.fields.some((f) => f[0] === m.key));
+    setPreview(null);
+    if (g) setOpenGroup(g.id);
+    setTimeout(() => {
+      const el = document.querySelector(`[data-testid="td-field-${m.key}"]`);
+      if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus({ preventScroll: true }); }
+    }, 150);
+  };
   const setC = (k, v) => { setCompany((c) => ({ ...c, [k]: v })); setDirty(true); };
   const setD = (k, v) => { setDetails((d) => ({ ...d, [k]: v })); setDirty(true); };
   const uploadLogo = async (e) => {
@@ -264,7 +273,7 @@ export function TradeDocs({ P, cur, onDownloaded, initialGroup = "" }) {
 
       {preview && (
         <DocPreviewModal docKey={preview} cur={cur} state={state} region={region} hdr={hdr}
-          reload={() => load(true)} close={() => setPreview(null)} onDownloaded={onDownloaded}
+          reload={() => load(true)} close={() => setPreview(null)} onDownloaded={onDownloaded} goToField={goToField}
           pay={async (kind) => {
             if (kind === "download") localStorage.setItem(DOC_PENDING_KEY, JSON.stringify({ pid: cur.id, type: "quotation" }));
             await startCheckout({ kind, region, projectId: cur.id, headers: hdr().headers });
