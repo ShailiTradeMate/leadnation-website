@@ -23,13 +23,15 @@ import trade_docs_render as render
 router = APIRouter(prefix="/trade-docs")
 CO = db.exporter_profiles
 GR = db.doc_grants
-TYPES = {"quotation": "Quotation", "proforma": "Proforma Invoice", "commercial": "Commercial Invoice"}
+TYPES = {"quotation": "Quotation", "proforma": "Proforma Invoice", "commercial": "Commercial Invoice",
+         "packing": "Packing List"}
+BLANK = "________________"
 INDIA = "356"
 
 COMPANY_KEYS = ["name", "tagline", "address", "city", "state", "pincode", "country", "phone", "email",
                 "website", "iec", "gstin", "adCode", "gstMode", "lutArn", "bankName", "bankBranch",
                 "accountName", "accountNo", "swift", "ifsc", "signatory", "designation",
-                "certifications", "logoFileId"]
+                "certifications", "logoFileId", "swiftMode", "adCodeMode", "lutArnMode"]
 DETAIL_KEYS = ["buyerContact", "buyerCompany", "buyerAddress", "buyerCity", "buyerState", "buyerCountry",
                "buyerPhone", "buyerEmail", "consignee", "notify", "description", "grade", "spec", "packing",
                "marks", "packages", "netWeight", "grossWeight", "hs8", "originState", "originDistrict",
@@ -37,7 +39,8 @@ DETAIL_KEYS = ["buyerContact", "buyerCompany", "buyerAddress", "buyerCity", "buy
                "containerNo", "paymentTerms", "leadTime", "validityDays", "tolerance", "partial",
                "transshipment", "samplePolicy", "inspection", "notes", "quotationNo", "docDate", "invoiceNo",
                "piNo", "buyerOrderNo", "buyerOrderDate", "exporterRef", "otherRef", "irn", "unitPrice",
-               "showOptions", "showDutyNote", "claimRodtep"]
+               "showOptions", "showDutyNote", "claimRodtep", "awbNo", "awbNoMode", "packingListNo", "sealNo",
+               "dimensions", "volumeCbm"]
 UNIT_LABEL = {"unit": "PCS", "kg": "KG", "mt": "MT", "ton": "TON", "lb": "LB", "qtl": "QTL", "ltr": "LTR",
               "cbm": "CBM", "dozen": "DOZ", "carton": "CTN", "bag": "BAG", "pallet": "PLT",
               "fcl20": "x 20' FCL", "fcl40": "x 40' FCL"}
@@ -121,6 +124,7 @@ def _details(p):
         "samplePolicy": "Free samples on request; courier freight to buyer's account",
         "inspection": "Third-party inspection (SGS / Bureau Veritas / Intertek) welcome at buyer's cost",
         "quotationNo": f"QTN/{_fy(now)}/{tag}", "piNo": f"PI/{_fy(now)}/{tag}",
+        "packingListNo": f"PL/{_fy(now)}/{tag}",
         "docDate": now.strftime("%d %b %Y"),
         "showOptions": True, "showDutyNote": True, "claimRodtep": False,
     }
@@ -169,7 +173,7 @@ def _missing(dtype, p, c, d, pr):
         if not (ok if ok is not None else str(val or "").strip()):
             out.append({"scope": scope, "key": key, "label": label})
 
-    if pr["unit"] <= 0:
+    if pr["unit"] <= 0 and dtype != "packing":
         out.append({"scope": "costing", "key": "costs", "label": "Complete your costing (price is zero)"})
     need("company", "name", "Your company name")
     need("company", "address", "Your company address")
@@ -180,32 +184,56 @@ def _missing(dtype, p, c, d, pr):
     elif pr["term"] != "EXW":
         need("details", "portDischarge", "Port of discharge (named place for your Incoterm)")
     have = {m["key"] for m in out}
-    if dtype in ("proforma", "commercial"):
+    if dtype in ("proforma", "commercial", "packing"):
         need("details", "buyerAddress", "Buyer address")
         if "portLoading" not in have:
             need("details", "portLoading", "Port of loading")
         if "portDischarge" not in have:
             need("details", "portDischarge", "Port of discharge")
-        need("company", "bankName", "Bank name")
-        need("company", "accountNo", "Bank account number")
-        need("company", "swift", "SWIFT code")
+        if dtype != "packing":
+            need("company", "bankName", "Bank name")
+            need("company", "accountNo", "Bank account number")
         need("company", "signatory", "Authorised signatory name")
         if india:
             need("company", "iec", "IEC number")
-    if dtype == "commercial":
+    if dtype in ("commercial", "packing"):
         inv = str(d.get("invoiceNo") or "").strip()
         need("details", "invoiceNo", "Invoice number (max 16 characters: letters, numbers, - and /)",
              ok=bool(re.fullmatch(r"[A-Za-z0-9/\-]{1,16}", inv)))
         need("details", "packages", "Number & kind of packages")
         need("details", "netWeight", "Net weight")
         need("details", "grossWeight", "Gross weight")
-        if india:
+        if india and dtype == "commercial":
             need("company", "gstin", "GSTIN")
-            need("company", "adCode", "AD code (bank)")
             need("details", "hs8", "8-digit ITC-HS code",
                  ok=len(re.sub(r"\D", "", str(d.get("hs8") or ""))) >= 8)
-            if c.get("gstMode") == "LUT":
-                need("company", "lutArn", "LUT ARN number")
+    return out
+
+
+def _opt(src, key):
+    """Optional field: (print it?, text). Empty + 'remove' drops the line, otherwise a blank to fill by hand."""
+    val = str(src.get(key) or "").strip()
+    if val:
+        return True, val
+    return (False, "") if src.get(key + "Mode") == "remove" else (True, BLANK)
+
+
+def _warnings(dtype, p, c, d):
+    """Optional fields left empty that banks / customs normally expect on this document."""
+    india = p.get("exporter") == INDIA
+    out = []
+
+    def warn(key, label):
+        if not str(c.get(key) or "").strip():
+            out.append({"scope": "company", "key": key, "label": label,
+                        "mode": "remove" if c.get(key + "Mode") == "remove" else "blank"})
+
+    if dtype in ("proforma", "commercial"):
+        warn("swift", "SWIFT code")
+    if dtype == "commercial" and india:
+        warn("adCode", "AD code (bank)")
+        if c.get("gstMode") == "LUT":
+            warn("lutArn", "LUT ARN number")
     return out
 
 
@@ -259,10 +287,12 @@ def _foot(pr):
     return foot
 
 
-def _bank_lines(c, india):
+def _bank_lines(c, india, blanks=True, ad_blank=True):
+    swift = _opt(c, "swift")[1] if blanks else c["swift"]
+    ad = _opt(c, "adCode")[1] if blanks and ad_blank else c["adCode"]
     rows = [("Beneficiary", c["accountName"] or c["name"]), ("Bank", c["bankName"]), ("Branch", c["bankBranch"]),
-            ("Account No.", c["accountNo"]), ("SWIFT", c["swift"]), ("IFSC", c["ifsc"] if india else ""),
-            ("AD Code", c["adCode"] if india else "")]
+            ("Account No.", c["accountNo"]), ("SWIFT", swift), ("IFSC", c["ifsc"] if india else ""),
+            ("AD Code", ad if india else "")]
     return [f"{k}: {v}" for k, v in rows if v]
 
 
@@ -328,7 +358,7 @@ def build_blocks(dtype, p, c, d, pr, logo=None):
                          f" for HS {q.get('hsCode', '')} is {rate}%{fta}. Source: World Bank WITS. Please confirm with your customs broker.")
         if extra:
             blocks.append({"t": "text", "title": "Why buy from us", "lines": extra})
-        bank = _bank_lines(c, india)
+        bank = _bank_lines(c, india, blanks=False)
         if c["bankName"] and c["accountNo"]:
             blocks.append({"t": "text", "title": "Bank details", "lines": [" | ".join(bank)]})
         sign["left"] = ["We are confident our quality and price will meet your requirement.",
@@ -336,10 +366,14 @@ def build_blocks(dtype, p, c, d, pr, logo=None):
         blocks.append(sign)
         return blocks
 
+    if dtype == "packing":
+        return _packing_blocks(p, c, d, pr, logo, india, origin, dest, incoterm, qty_txt, sign)
     pro = dtype == "proforma"
     number = d["piNo"] if pro else d["invoiceNo"]
+    ad = _opt(c, "adCode")[1] if not pro else c["adCode"]
     ids = "\n".join(x for x in [f"IEC: {c['iec']}" if c["iec"] else "", f"GSTIN: {c['gstin']}" if c["gstin"] else "",
-                                f"AD Code: {c['adCode']}" if c["adCode"] and india else "", d["otherRef"]] if x)
+                                f"AD Code: {ad}" if ad and india else "", d["otherRef"]] if x)
+    awb_show, awb = (False, "") if pro else _opt(d, "awbNo")
     order = d["buyerOrderNo"] + (f"    Date: {d['buyerOrderDate']}" if d["buyerOrderDate"] else "")
     blocks = [
         {"t": "title", "text": "PROFORMA INVOICE" if pro else "COMMERCIAL INVOICE", "logo": logo},
@@ -361,8 +395,9 @@ def build_blocks(dtype, p, c, d, pr, logo=None):
             {"l": "COUNTRY OF FINAL DESTINATION", "v": dest, "w": .25}]},
         {"t": "grid", "cells": [
             {"l": "VESSEL / FLIGHT NO.", "v": d["vessel"], "w": .25},
-            {"l": "PORT OF LOADING", "v": d["portLoading"], "w": .25},
-            {"l": "TERMS OF DELIVERY", "v": incoterm, "w": .5}]},
+            {"l": "PORT OF LOADING", "v": d["portLoading"], "w": .25}]
+            + ([{"l": "AWB / BL NO.", "v": d["awbNo"], "w": .2}] if awb_show else [])
+            + [{"l": "TERMS OF DELIVERY", "v": incoterm, "w": .3 if awb_show else .5}]},
         {"t": "grid", "cells": [
             {"l": "PORT OF DISCHARGE", "v": d["portDischarge"], "w": .25},
             {"l": "FINAL DESTINATION", "v": dest, "w": .25},
@@ -395,7 +430,7 @@ def build_blocks(dtype, p, c, d, pr, logo=None):
                 lines.append("SUPPLY MEANT FOR EXPORT ON PAYMENT OF INTEGRATED TAX.")
             else:
                 lines.append("SUPPLY MEANT FOR EXPORT UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX."
-                             + (f" LUT ARN: {c['lutArn']}" if c["lutArn"] else ""))
+                             + (f" LUT ARN: {_opt(c, 'lutArn')[1]}" if _opt(c, "lutArn")[0] else ""))
             if d["irn"]:
                 lines.append(f"IRN: {d['irn']}")
             if d["claimRodtep"]:
@@ -404,11 +439,59 @@ def build_blocks(dtype, p, c, d, pr, logo=None):
             lines.append(d["notes"])
         if lines:
             blocks.append({"t": "text", "title": "Shipment particulars & declarations", "lines": lines})
-    bank = _bank_lines(c, india)
+    bank = _bank_lines(c, india, ad_blank=not pro)
     if bank:
         blocks.append({"t": "text", "title": "Bank details for remittance", "lines": [" | ".join(bank)]})
     sign["left"] = ["Declaration:", "We declare that this invoice shows the actual price of the goods described",
                     "and that all particulars are true and correct."]
+    blocks.append(sign)
+    return blocks
+
+
+def _packing_blocks(p, c, d, pr, logo, india, origin, dest, incoterm, qty_txt, sign):
+    ids = "\n".join(x for x in [f"IEC: {c['iec']}" if c["iec"] else "", f"GSTIN: {c['gstin']}" if c["gstin"] else "",
+                                d["otherRef"]] if x)
+    order = d["buyerOrderNo"] + (f"    Date: {d['buyerOrderDate']}" if d["buyerOrderDate"] else "")
+    blocks = [
+        {"t": "title", "text": "PACKING LIST", "logo": logo},
+        {"t": "grid", "cells": [
+            {"l": "EXPORTER", "v": "\n".join([c["name"]] + _exporter_lines(c, india)[:3]), "w": .5},
+            {"l": "PACKING LIST NO. & DATE", "v": f"{d['packingListNo']}\n{d['docDate']}", "w": .25},
+            {"l": "INVOICE NO. & DATE", "v": f"{d['invoiceNo']}\n{d['docDate']}", "w": .25}]},
+        {"t": "grid", "cells": [
+            {"l": "CONSIGNEE", "v": d["consignee"] or "\n".join(_buyer_lines(d)), "w": .5},
+            {"l": "BUYER'S ORDER NO. & DATE", "v": order, "w": .25},
+            {"l": "OTHER REFERENCE(S)", "v": ids, "w": .25}]},
+        {"t": "grid", "cells": [
+            {"l": "BUYER (IF OTHER THAN CONSIGNEE)", "v": "\n".join(_buyer_lines(d)) if d["consignee"] else "Same as consignee", "w": .5},
+            {"l": "NOTIFY PARTY", "v": d["notify"] or "Same as consignee", "w": .5}]},
+        {"t": "grid", "cells": [
+            {"l": "PRE-CARRIAGE BY", "v": d["preCarriage"], "w": .25},
+            {"l": "PLACE OF RECEIPT BY PRE-CARRIER", "v": d["placeReceipt"], "w": .25},
+            {"l": "COUNTRY OF ORIGIN OF GOODS", "v": origin, "w": .25},
+            {"l": "COUNTRY OF FINAL DESTINATION", "v": dest, "w": .25}]},
+        {"t": "grid", "cells": [
+            {"l": "VESSEL / FLIGHT NO.", "v": d["vessel"], "w": .25},
+            {"l": "PORT OF LOADING", "v": d["portLoading"], "w": .25},
+            {"l": "PORT OF DISCHARGE", "v": d["portDischarge"], "w": .25},
+            {"l": "TERMS OF DELIVERY", "v": incoterm, "w": .25}]},
+        {"t": "grid", "cells": [
+            {"l": "CONTAINER NO.", "v": d["containerNo"], "w": .25},
+            {"l": "SEAL NO.", "v": d["sealNo"], "w": .25},
+            {"l": "PACKAGE DIMENSIONS (L x W x H)", "v": d["dimensions"], "w": .25},
+            {"l": "TOTAL VOLUME (CBM)", "v": d["volumeCbm"], "w": .25}]},
+        {"t": "table",
+         "cols": [("Marks & Nos.", .14, "L"), ("No. & kind of pkgs.", .15, "L"), ("Description of goods", .29, "L"),
+                  ("HS Code", .1, "C"), ("Quantity", .1, "R"), ("Net weight", .11, "R"), ("Gross weight", .11, "R")],
+         "rows": [[d["marks"], d["packages"], _goods_desc(d), d["hs8"], qty_txt, d["netWeight"], d["grossWeight"]]],
+         "foot": []},
+        {"t": "text", "title": "Totals", "lines": [
+            f"Total packages: {d['packages']}   |   Total net weight: {d['netWeight']}   |   Total gross weight: {d['grossWeight']}"
+            + (f"   |   Total volume: {d['volumeCbm']} CBM" if d["volumeCbm"] else "")]
+            + ([d["notes"]] if d["notes"] else [])},
+    ]
+    sign["left"] = ["Declaration:", "We certify that the goods are packed as described above and that the",
+                    "particulars match the commercial invoice for this shipment."]
     blocks.append(sign)
     return blocks
 
@@ -451,7 +534,8 @@ async def _access(owner, pid, region, signed_in):
             "quotation": {"unlocked": bool(sub or grant), "freeAvailable": bool(free and not (sub or grant)),
                           "price": amount, "currency": currency},
             "proforma": {"unlocked": bool(sub), "needsPlan": not sub},
-            "commercial": {"unlocked": bool(sub), "needsPlan": not sub}}
+            "commercial": {"unlocked": bool(sub), "needsPlan": not sub},
+            "packing": {"unlocked": bool(sub), "needsPlan": not sub}}
 
 
 # ---------------- API ----------------
@@ -510,6 +594,7 @@ async def doc_state(pid: str, region: str = "INTL", authorization: Optional[str]
     return {"company": c, "details": d, "pricing": pr, "isIndia": p.get("exporter") == INDIA,
             "hasQuote": bool(p.get("lastQuote")),
             "missing": {t: _missing(t, p, c, d, pr) for t in TYPES},
+            "warnings": {t: _warnings(t, p, c, d) for t in TYPES},
             "access": await _access(owner, pid, region, otype == "uid"),
             "cover": _cover(c, d, pr, d["validityDays"])}
 
@@ -580,7 +665,8 @@ async def download(pid: str, type: str = "quotation", format: str = "pdf",
     if missing:
         raise HTTPException(422, "Please complete: " + ", ".join(m["label"] for m in missing))
     blocks = build_blocks(type, p, c, d, pr, await _logo(c))
-    number = {"quotation": d["quotationNo"], "proforma": d["piNo"], "commercial": d["invoiceNo"]}[type]
+    number = {"quotation": d["quotationNo"], "proforma": d["piNo"], "commercial": d["invoiceNo"],
+              "packing": d["packingListNo"]}[type]
     fname = re.sub(r"[^A-Za-z0-9_-]+", "-", f"{TYPES[type]}-{number}").strip("-")
     if format == "pdf":
         data, media = render.to_pdf(blocks), "application/pdf"

@@ -9,12 +9,12 @@ import { downloadDoc, DOC_PENDING_KEY } from "@/lib/tradeDocs";
 import { ResponsiveSelect } from "@/components/ui/responsive-select";
 import {
   FileText, Handshake, Receipt, Anchor, Eye, CircleNotch, CheckCircle, WarningCircle, CaretDown,
-  FloppyDisk, UploadSimple, Buildings, UserCircle, Package, Boat, Scroll, Hash,
+  FloppyDisk, UploadSimple, Buildings, UserCircle, Package, Boat, Scroll, Hash, Cube,
 } from "@phosphor-icons/react";
 import { DocPreviewModal } from "@/components/TradeDocPreview";
 import { BuyerMessage } from "@/components/TradeDocMessage";
 
-const inputCls = "w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 outline-none text-white text-sm focus:border-cyan-400/40";
+import { Field, InfoTip, HELP, inputCls } from "@/components/TradeDocField";
 
 export const DOCS = [
   { key: "quotation", title: "Quotation", icon: Handshake, stage: "Win the enquiry",
@@ -23,9 +23,11 @@ export const DOCS = [
     pitch: "The document your buyer needs to send the advance or open the L/C, with your bank details and shipment terms." },
   { key: "commercial", title: "Commercial Invoice", icon: Anchor, stage: "Ship and get paid",
     pitch: "Customs-ready invoice with IEC, GSTIN, export declaration, HS code, packages and weights." },
+  { key: "packing", title: "Packing List", icon: Cube, stage: "Clear customs",
+    pitch: "Goes with the commercial invoice: marks, packages, net and gross weight, dimensions, container and seal number. No prices." },
 ];
 
-// [key, label, options] — options: { area, india, half, hint }
+// [key, label, options] — options: { area, india, opt }
 const GROUPS = [
   { id: "company", title: "Your company", note: "Saved once, used on every deal", icon: Buildings, scope: "company", fields: [
     ["name", "Company name"], ["tagline", "What you make / export"],
@@ -33,9 +35,9 @@ const GROUPS = [
     ["phone", "Phone / WhatsApp"], ["email", "Email"], ["website", "Website"],
     ["certifications", "Certifications (ISO, FSSAI, APEDA, BIS...)"],
     ["iec", "IEC number", { india: true }], ["gstin", "GSTIN", { india: true }],
-    ["adCode", "AD code (from your bank)", { india: true }], ["lutArn", "LUT ARN number", { india: true }],
+    ["adCode", "AD code (from your bank)", { india: true, opt: true }], ["lutArn", "LUT ARN number", { india: true, opt: true }],
     ["bankName", "Bank name"], ["bankBranch", "Bank branch"], ["accountName", "Account holder name"],
-    ["accountNo", "Account number"], ["swift", "SWIFT code"], ["ifsc", "IFSC", { india: true }],
+    ["accountNo", "Account number"], ["swift", "SWIFT code", { opt: true }], ["ifsc", "IFSC", { india: true }],
     ["signatory", "Authorised signatory"], ["designation", "Designation"],
   ] },
   { id: "buyer", title: "Buyer", icon: UserCircle, scope: "details", fields: [
@@ -51,12 +53,14 @@ const GROUPS = [
     ["hs8", "HS code (8-digit ITC-HS for India)"], ["unitPrice", "Quoted price per unit (leave blank to use your costing)"],
     ["packages", "Number & kind of packages"], ["marks", "Marks & numbers"],
     ["netWeight", "Net weight"], ["grossWeight", "Gross weight"],
+    ["dimensions", "Package dimensions (L x W x H)"], ["volumeCbm", "Total volume (CBM)"],
   ] },
   { id: "shipment", title: "Shipment", icon: Boat, scope: "details", fields: [
     ["portLoading", "Port of loading"], ["portDischarge", "Port of discharge"],
     ["finalDestination", "Final destination"], ["preCarriage", "Pre-carriage by"],
     ["placeReceipt", "Place of receipt by pre-carrier"], ["vessel", "Vessel / flight no."],
-    ["containerNo", "Container no."], ["originState", "State of origin", { india: true }],
+    ["containerNo", "Container no."], ["sealNo", "Seal no."],
+    ["awbNo", "AWB / BL number", { opt: true }], ["originState", "State of origin", { india: true }],
     ["originDistrict", "District of origin", { india: true }],
   ] },
   { id: "terms", title: "Terms", icon: Scroll, scope: "details", fields: [
@@ -68,7 +72,8 @@ const GROUPS = [
   ] },
   { id: "refs", title: "Numbers & references", icon: Hash, scope: "details", fields: [
     ["quotationNo", "Quotation no."], ["piNo", "Proforma invoice no."],
-    ["invoiceNo", "Commercial invoice no. (your own series, max 16 characters)"], ["docDate", "Document date"],
+    ["invoiceNo", "Commercial invoice no. (your own series, max 16 characters)"], ["packingListNo", "Packing list no."],
+    ["docDate", "Document date"],
     ["buyerOrderNo", "Buyer's order no."], ["buyerOrderDate", "Buyer's order date"],
     ["exporterRef", "Exporter's reference"], ["otherRef", "Other reference"],
     ["irn", "E-invoice IRN (only if e-invoicing applies to you)", { india: true }],
@@ -80,20 +85,7 @@ const TOGGLES = [
   ["claimRodtep", "Add the RoDTEP claim declaration on the commercial invoice", true],
 ];
 
-function Field({ f, value, onChange, need }) {
-  const [key, label, o = {}] = f;
-  const cls = `${inputCls} mt-1 ${need ? "!border-amber-400/60" : ""}`;
-  return (
-    <label className={`block ${o.area ? "sm:col-span-2" : ""}`}>
-      <span className={`text-[11px] ${need ? "text-amber-300" : "text-slate-400"}`}>{label}{need ? " · needed" : ""}</span>
-      {o.area
-        ? <textarea data-testid={`td-field-${key}`} rows={2} className={cls} value={value || ""} onChange={(e) => onChange(key, e.target.value)} />
-        : <input data-testid={`td-field-${key}`} className={cls} value={value || ""} onChange={(e) => onChange(key, e.target.value)} />}
-    </label>
-  );
-}
-
-function Group({ g, open, toggle, data, onChange, needKeys, isIndia, children }) {
+function Group({ g, open, toggle, data, onChange, needKeys, warnKeys, isIndia, children }) {
   const fields = g.fields.filter((f) => !f[2]?.india || isIndia);
   const needed = fields.filter((f) => needKeys.has(`${g.scope}:${f[0]}`)).length;
   return (
@@ -112,7 +104,7 @@ function Group({ g, open, toggle, data, onChange, needKeys, isIndia, children })
       {open && (
         <div className="px-4 pb-4 grid sm:grid-cols-2 gap-3">
           {children}
-          {fields.map((f) => <Field key={f[0]} f={f} value={data[f[0]]} onChange={onChange} need={needKeys.has(`${g.scope}:${f[0]}`)} />)}
+          {fields.map((f) => <Field key={f[0]} f={f} data={data} onChange={onChange} need={needKeys.has(`${g.scope}:${f[0]}`)} warn={warnKeys.has(`${g.scope}:${f[0]}`)} />)}
         </div>
       )}
     </div>
@@ -207,6 +199,7 @@ export function TradeDocs({ P, cur, onDownloaded, initialGroup = "", goCosting }
   };
 
   const needKeys = new Set(Object.values(state?.missing || {}).flat().map((m) => `${m.scope}:${m.key}`));
+  const warnKeys = new Set(Object.values(state?.warnings || {}).flat().map((m) => `${m.scope}:${m.key}`));
   const isIndia = !!state?.isIndia;
 
   return (
@@ -220,7 +213,7 @@ export function TradeDocs({ P, cur, onDownloaded, initialGroup = "", goCosting }
       <div className="mt-4 flex items-center justify-between gap-3 flex-wrap">
         <div>
           <div className="font-display font-bold text-base">Details that go on your documents</div>
-          <div className="text-xs text-slate-500">Amber fields are needed before you can download. Everything else is optional.</div>
+          <div className="text-xs text-slate-500">Amber fields are needed before you can download. Everything else is optional. Tap the (i) next to any field to see what it is for.</div>
         </div>
         <button data-testid="td-save" onClick={save} disabled={!dirty || saving} className="btn-ghost !py-2 text-sm disabled:opacity-40">
           {saving ? <CircleNotch size={15} className="animate-spin" /> : <FloppyDisk size={15} weight="bold" />} {dirty ? "Save details" : "Saved"}
@@ -230,14 +223,14 @@ export function TradeDocs({ P, cur, onDownloaded, initialGroup = "", goCosting }
       <div className="space-y-2 mt-3">
         {GROUPS.map((g) => (
           <Group key={g.id} g={g} open={openGroup === g.id} toggle={() => setOpenGroup(openGroup === g.id ? "" : g.id)}
-            data={g.scope === "company" ? company : details} onChange={g.scope === "company" ? setC : setD} needKeys={needKeys} isIndia={isIndia}>
+            data={g.scope === "company" ? company : details} onChange={g.scope === "company" ? setC : setD} needKeys={needKeys} warnKeys={warnKeys} isIndia={isIndia}>
             {g.id === "company" && (
               <div className="sm:col-span-2 flex items-center gap-3 flex-wrap">
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={uploadLogo} data-testid="td-logo-input" />
                 <button type="button" data-testid="td-logo-btn" onClick={() => fileRef.current?.click()} className="btn-ghost !py-2 text-xs"><UploadSimple size={14} weight="bold" /> {company.logoFileId ? "Change logo" : "Add your logo"}</button>
                 {company.logoFileId && <img src={`${process.env.REACT_APP_BACKEND_URL}/api/storage/file/${company.logoFileId}`} alt="Company logo" className="h-9 rounded bg-white p-1" data-testid="td-logo-img" />}
                 {isIndia && (
-                  <label className="flex items-center gap-2 text-[11px] text-slate-400 ml-auto">GST on exports
+                  <label className="flex items-center gap-2 text-[11px] text-slate-400 ml-auto"><span className="inline-flex items-center">GST on exports<InfoTip text={HELP.gstMode} testid="td-info-gstMode" /></span>
                     <ResponsiveSelect data-testid="td-field-gstMode" className={`${inputCls} !w-auto`} value={company.gstMode || "LUT"} onChange={(e) => setC("gstMode", e.target.value)}>
                       <option value="LUT">Under LUT, without IGST</option>
                       <option value="IGST">On payment of IGST</option>
@@ -260,7 +253,7 @@ export function TradeDocs({ P, cur, onDownloaded, initialGroup = "", goCosting }
       </div>
 
       <div className="mt-6 font-display font-bold text-base" data-testid="td-cards-heading">Preview and download your documents</div>
-      <div className="grid md:grid-cols-3 gap-3 mt-3">
+      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3 mt-3">
         {DOCS.map((d, i) => <DocCard key={d.key} doc={d} i={i} state={state} region={region} onOpen={open} />)}
       </div>
 

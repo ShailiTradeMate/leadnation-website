@@ -320,3 +320,11 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Guide top CTA replaced by in-section buttons: "Next: Compare markets" under CIF value (Costing); under the market table "See verified buyers", "I already have a buyer" (opens Documents with Buyer group open, marks buyers step done), "Next: Create documents"; "Next: Create documents" under the buyers list.
 - Buyers in the Command Center are filtered by the project's HS chapter → buyer sector map (`sectors_for_hs` in vbie.py; `/api/buyers/search?product_hs=&prefer_country=`), destination-country buyers first. Chapters with no matching sector (e.g. 71 jewellery, 93, 97) show an empty state. Public /buyers page unchanged.
 - Not browser-tested: "I already have a buyer" click path. Preview-only until redeployed.
+
+## 2026-12-03 — Trade documents update
+- Missing-detail links in the preview verified (all docs); costing link goes to Costing; preview modal now portaled to body (was opening off-screen).
+- SWIFT, AD code, LUT ARN are optional with a "Keep blank / Remove this field" dropdown (company keys `swiftMode`, `adCodeMode`, `lutArnMode`); new optional AWB / BL number (`awbNo`, `awbNoMode`, commercial invoice only). Blank prints a fill-in line, remove drops the label.
+- `/api/trade-docs/{pid}` returns `warnings` per doc; proforma/commercial download shows a Yes/No customs warning (No → jumps to the field). Other compulsory fields still block download.
+- (i) help on every document field (`components/TradeDocField.jsx`, HELP map).
+- 4th document: Packing List (`type=packing`, plan-gated like invoices; new fields packingListNo, sealNo, dimensions, volumeCbm).
+- Not verified: real paid download of the new packing list / Yes path with a live subscriber (no subscriber test account). Production needs a redeploy.

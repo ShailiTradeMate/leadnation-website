@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { downloadDoc } from "@/lib/tradeDocs";
 import { X, CircleNotch, FilePdf, FileDoc, LockKey, CrownSimple, WarningCircle, User, Star, ArrowSquareOut } from "@phosphor-icons/react";
 
-const TITLES = { quotation: "Quotation", proforma: "Proforma Invoice", commercial: "Commercial Invoice" };
+const TITLES = { quotation: "Quotation", proforma: "Proforma Invoice", commercial: "Commercial Invoice", packing: "Packing List" };
 
 function Plans({ region, pay }) {
   const [pricing, setPricing] = useState(null);
@@ -35,6 +35,23 @@ function Actions({ docKey, cur, state, region, hdr, reload, pay, onDownloaded, g
   const acc = state?.access || {};
   const a = acc[docKey] || {};
   const missing = state?.missing?.[docKey] || [];
+  const warns = state?.warnings?.[docKey] || [];
+  const [ask, setAsk] = useState("");
+  const start = (format) => (warns.length ? setAsk(format) : get(format));
+  const warnList = warns.length > 0 && (
+    <div className="mt-3 pt-3 border-t border-white/10" data-testid="td-warn-list">
+      <div className="text-[11px] text-amber-300/90">Not filled. Customs or the bank normally ask for these:</div>
+      <ul className="mt-1.5 space-y-1 text-xs">{warns.map((m) => (
+        <li key={m.key}>
+          <button type="button" data-testid={`td-warn-link-${m.key}`} onClick={() => goToField?.(m)}
+            className="text-left text-cyan-300 underline underline-offset-2 decoration-cyan-400/40 hover:text-cyan-200 transition-colors flex items-start gap-1.5">
+            <ArrowSquareOut size={13} weight="bold" className="mt-0.5 shrink-0 opacity-70" />{m.label}
+            <span className="text-slate-500 no-underline">({m.mode === "remove" ? "removed" : "kept blank"})</span>
+          </button>
+        </li>
+      ))}</ul>
+    </div>
+  );
   const sym = region === "IN" ? "\u20b9" : "$";
 
   const get = async (format) => {
@@ -67,17 +84,31 @@ function Actions({ docKey, cur, state, region, hdr, reload, pay, onDownloaded, g
         </li>
       ))}</ul>
       <p className="text-[11px] text-slate-500 mt-2">Tap any field above and we will take you straight to it.</p>
+      {warnList}
     </div>
   );
   const canGet = a.unlocked || a.freeAvailable;
+  if (canGet && ask) return (
+    <div data-testid="td-confirm">
+      <div className="font-display font-bold flex items-center gap-2 text-amber-300"><WarningCircle size={18} /> Mandatory at customs level</div>
+      <p className="text-xs text-slate-300 mt-2">These fields are mandatory at customs level and are not filled:</p>
+      <ul className="mt-1.5 text-xs text-amber-200 list-disc pl-4 space-y-0.5">{warns.map((m) => <li key={m.key}>{m.label} ({m.mode === "remove" ? "removed" : "kept blank"})</li>)}</ul>
+      <p className="text-xs text-slate-300 mt-2">Do you still wish to download the {TITLES[docKey].toLowerCase()}?</p>
+      <div className="grid grid-cols-2 gap-2 mt-3">
+        <button data-testid="td-confirm-yes" onClick={() => { const f = ask; setAsk(""); get(f); }} className="btn-primary justify-center !py-2.5 text-sm">Yes, download</button>
+        <button data-testid="td-confirm-no" onClick={() => { setAsk(""); goToField?.(warns[0]); }} className="btn-ghost justify-center !py-2.5 text-sm">No, fill them</button>
+      </div>
+    </div>
+  );
   if (canGet) return (
     <div data-testid="td-gate-download">
       <div className="font-display font-bold">{a.unlocked ? "Ready to download" : "Your first quotation is free"}</div>
       <p className="text-xs text-slate-400 mt-1">Word lets you edit before sending. PDF is ready to send as it is.</p>
       <div className="grid grid-cols-2 gap-2 mt-3">
-        <button data-testid="td-download-pdf" disabled={!!busy} onClick={() => get("pdf")} className="btn-primary justify-center !py-2.5 text-sm disabled:opacity-50">{busy === "pdf" ? <CircleNotch size={15} className="animate-spin" /> : <FilePdf size={16} weight="bold" />} PDF</button>
-        <button data-testid="td-download-docx" disabled={!!busy} onClick={() => get("docx")} className="btn-ghost justify-center !py-2.5 text-sm disabled:opacity-50">{busy === "docx" ? <CircleNotch size={15} className="animate-spin" /> : <FileDoc size={16} weight="bold" />} Word</button>
+        <button data-testid="td-download-pdf" disabled={!!busy} onClick={() => start("pdf")} className="btn-primary justify-center !py-2.5 text-sm disabled:opacity-50">{busy === "pdf" ? <CircleNotch size={15} className="animate-spin" /> : <FilePdf size={16} weight="bold" />} PDF</button>
+        <button data-testid="td-download-docx" disabled={!!busy} onClick={() => start("docx")} className="btn-ghost justify-center !py-2.5 text-sm disabled:opacity-50">{busy === "docx" ? <CircleNotch size={15} className="animate-spin" /> : <FileDoc size={16} weight="bold" />} Word</button>
       </div>
+      {warnList}
     </div>
   );
   if (docKey === "quotation") return (
@@ -85,15 +116,16 @@ function Actions({ docKey, cur, state, region, hdr, reload, pay, onDownloaded, g
       <div className="font-display font-bold flex items-center gap-2"><LockKey size={18} className="text-cyan-300" /> Download this quotation</div>
       <p className="text-xs text-slate-400 mt-1">One payment unlocks both Word and PDF for this deal. You can download again after edits.</p>
       <button data-testid="td-pay-quotation" onClick={() => pay("download")} className="btn-primary w-full justify-center mt-3">Pay {sym}{a.price} and download</button>
-      <div className="text-[11px] text-slate-500 mt-3 mb-2">Or get every quotation, proforma and commercial invoice with a plan:</div>
+      <div className="text-[11px] text-slate-500 mt-3 mb-2">Or get every quotation, proforma invoice, commercial invoice and packing list with a plan:</div>
       <Plans region={region} pay={pay} />
     </div>
   );
   return (
     <div data-testid="td-gate-plan">
       <div className="font-display font-bold flex items-center gap-2"><CrownSimple size={18} className="text-cyan-300" /> Included in the monthly plan</div>
-      <p className="text-xs text-slate-400 mt-1 mb-3">A plan gives you unlimited quotations, proforma invoices and commercial invoices in Word and PDF.</p>
+      <p className="text-xs text-slate-400 mt-1 mb-3">A plan gives you unlimited quotations, proforma invoices, commercial invoices and packing lists in Word and PDF.</p>
       <Plans region={region} pay={pay} />
+      {warnList}
     </div>
   );
 }
