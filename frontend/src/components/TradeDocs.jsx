@@ -149,7 +149,7 @@ function DocCard({ doc, i, state, region, onOpen }) {
   );
 }
 
-export function TradeDocs({ P, cur, onDownloaded, initialGroup = "" }) {
+export function TradeDocs({ P, cur, onDownloaded, initialGroup = "", goCosting }) {
   const { isAuthed } = useAuth();
   const region = cur.transactionCurrency === "INR" || cur.exporter === "356" ? "IN" : "INTL";
   const hdr = useCallback(() => ({ headers: { "X-Trade-Session": P.session } }), [P.session]);
@@ -188,6 +188,7 @@ export function TradeDocs({ P, cur, onDownloaded, initialGroup = "" }) {
   const goToField = (m) => {
     const g = GROUPS.find((gr) => gr.scope === m.scope && gr.fields.some((f) => f[0] === m.key));
     setPreview(null);
+    if (m.scope === "costing") { goCosting?.(); return; }
     if (g) setOpenGroup(g.id);
     setTimeout(() => {
       const el = document.querySelector(`[data-testid="td-field-${m.key}"]`);

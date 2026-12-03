@@ -229,7 +229,7 @@ export default function CommandCenter() {
               {module === "routes" && <Routes cur={cur} />}
               {module === "risk" && <Risk cur={cur} />}
               {module === "buyers" && <Buyers cur={cur} setModule={setModule} />}
-              {module === "reports" && <Reports P={P} cur={cur} compliance={compliance} docGroup={docGroup} onDownloaded={() => markDone("reports")} />}
+              {module === "reports" && <Reports P={P} cur={cur} compliance={compliance} docGroup={docGroup} onDownloaded={() => markDone("reports")} goCosting={() => { setModule("costing"); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
               {module === "brain" && <BrainModule cur={cur} P={P} />}
               {module === "settings" && <Settings P={P} cur={cur} />}
               <ProjectSummary cur={cur} />
@@ -652,7 +652,7 @@ function Buyers({ cur, setModule }) {
   );
 }
 
-function Reports({ P, cur, compliance, onDownloaded, docGroup }) {
+function Reports({ P, cur, compliance, onDownloaded, docGroup, goCosting }) {
   const q = cur.lastQuote;
   const versions = cur.versions || [];
   const { isAuthed } = useAuth();
@@ -709,7 +709,7 @@ function Reports({ P, cur, compliance, onDownloaded, docGroup }) {
 
   return (
     <>
-      <TradeDocs P={P} cur={cur} onDownloaded={onDownloaded} initialGroup={docGroup} />
+      <TradeDocs P={P} cur={cur} onDownloaded={onDownloaded} initialGroup={docGroup} goCosting={goCosting} />
       <Card title="Costing & compliance report" icon={FileText} testid="cc-reports">
         <p className="text-sm text-slate-300">For your own records: a branded Quote & Compliance PDF for <span className="text-cyan-300">{cur.title}</span> — includes the full cost waterfall, buyer-market comparison and the {compliance?.importer?.name || "destination"} compliance report.</p>
         <div className="flex flex-wrap gap-2 mt-4">
