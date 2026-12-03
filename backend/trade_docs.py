@@ -96,6 +96,18 @@ async def _company(owner, otype="uid"):
     if doc and doc.get("ownerType", "uid") != otype:
         raise HTTPException(404, "Not found")
     c = {k: doc.get(k, "") for k in COMPANY_KEYS}
+    if otype == "uid":
+        prof = await db.profiles.find_one({"uid": owner}) or {}
+        acct = await db.do_users_cache.find_one({"_id": owner}) or {}
+        cd = prof.get("company_details") or {}
+        auto = {"name": cd.get("company_name") or prof.get("name"), "tagline": cd.get("description"),
+                "website": cd.get("website"), "email": prof.get("email") or acct.get("email"),
+                "phone": prof.get("mobile") or acct.get("mobile") or acct.get("mobile_number"),
+                "city": prof.get("city"), "state": prof.get("state"), "country": prof.get("country"),
+                "signatory": acct.get("full_name")}
+        for k, v in auto.items():
+            if not c[k] and v:
+                c[k] = str(v)[:600].strip()
     c["country"] = c["country"] or "India"
     c["gstMode"] = c["gstMode"] or "LUT"
     return c
@@ -130,6 +142,16 @@ def _details(p):
         "docDate": now.strftime("%d %b %Y"),
         "showOptions": True, "showDutyNote": True, "claimRodtep": False,
     }
+    qty, unit = _f(p.get("quantity")), p.get("unit") or "unit"
+    if qty > 0:
+        kinds = {"bag": "bags", "carton": "cartons", "pallet": "pallets", "fcl20": "x 20' FCL", "fcl40": "x 40' FCL"}
+        weights = {"kg": "KG", "mt": "MT", "ton": "TON", "lb": "LB", "qtl": "QTL"}
+        if unit in kinds:
+            defaults["packages"] = f"{_qty(qty)} {kinds[unit]}"
+        if unit in weights:
+            defaults["netWeight"] = f"{_qty(qty)} {weights[unit]}"
+        if unit == "cbm":
+            defaults["volumeCbm"] = _qty(qty)
     d = {k: "" for k in DETAIL_KEYS}
     d.update(defaults)
     for k in DETAIL_KEYS:

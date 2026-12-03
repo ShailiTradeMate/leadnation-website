@@ -338,3 +338,7 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - `docDetails.items` (max 25): extra product lines {description, hs, qty, unit, unitPrice, packages, marks, netWeight, grossWeight}; rendered on all 4 docs, totals summed (`_pricing.mainTotal/total`, `_totals`, `_sum_text`). Missing entries use scope `items`, key `{index}-{field}`. UI: `components/TradeDocItems.jsx` in Product group.
 - Command Center buyers step: card opens `BuyerSelectModal` (uses POST /api/buyers/{geid}/contact). Subscriber → details + Select/Close; 402 → "See plans" (/pricing). Select writes buyer fields + `buyerGeid` to docDetails and project.buyer; one buyer per project (replace).
 - Not verified with a real subscriber login (contact response was simulated in the browser test).
+
+## 2026-12-03 — Buyer paging + more auto-fill
+- Command Center buyers list: prev/next arrows (12 per page, `page` param of /api/buyers/search).
+- Documents auto-fill: packages / net weight / volume from project quantity+unit; company name, email, phone, city, state, website, signatory from the signed-in account profile (`profiles`, `do_users_cache`) when the company profile is blank. Port of loading and invoice number are deliberately not guessed.
