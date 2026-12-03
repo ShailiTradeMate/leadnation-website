@@ -75,9 +75,10 @@ export function NextStepGuide({ step, module, setModule }) {
       <div className="flex items-center gap-1.5 flex-wrap" data-testid="cc-guide-steps">
         {GUIDE_STEPS.map((g, i) => (
           <React.Fragment key={g.key}>
-            <span className={`text-[11px] px-2.5 py-1 rounded-full whitespace-nowrap border ${i < step ? "text-emerald-300 border-emerald-400/30 bg-emerald-500/10" : i === step ? "text-cyan-100 border-cyan-400/60 bg-cyan-500/20 font-semibold" : "text-slate-500 border-white/10"}`}>
+            <button type="button" data-testid={`cc-guide-step-${g.key}`} onClick={() => setModule(g.key)} title={`Go to: ${g.title}`}
+              className={`text-[11px] px-2.5 py-1 rounded-full whitespace-nowrap border cursor-pointer transition-colors hover:border-cyan-300/70 hover:text-cyan-100 ${module === g.key ? "ring-1 ring-cyan-300/70 " : ""}${i < step ? "text-emerald-300 border-emerald-400/30 bg-emerald-500/10" : i === step ? "text-cyan-100 border-cyan-400/60 bg-cyan-500/20 font-semibold" : "text-slate-400 border-white/10"}`}>
               {i < step ? <CheckCircle size={11} weight="fill" className="inline mr-1" /> : `${i + 1}. `}{g.title}
-            </span>
+            </button>
             {i < GUIDE_STEPS.length - 1 && <ArrowRight size={12} className={i === step - 1 ? "text-cyan-300 guide-nudge-x" : "text-slate-600"} />}
           </React.Fragment>
         ))}

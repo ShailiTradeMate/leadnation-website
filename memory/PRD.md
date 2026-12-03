@@ -328,3 +328,8 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - (i) help on every document field (`components/TradeDocField.jsx`, HELP map).
 - 4th document: Packing List (`type=packing`, plan-gated like invoices; new fields packingListNo, sealNo, dimensions, volumeCbm).
 - Not verified: real paid download of the new packing list / Yes path with a live subscriber (no subscriber test account). Production needs a redeploy.
+
+## 2026-12-03 — Command Center header/costing tweaks
+- Menu button always highlighted (glow). "Your currency" renamed "Currency you are dealing in" with new (i).
+- Global currency field removed from Command Center; FOB/CIF/Landed sub-lines now show the exporter's home currency (only when different). Backend `globalCurrency` param untouched (still used by the separate Landed Cost tool).
+- Guide step chips (all 4) are clickable to jump back to any step.

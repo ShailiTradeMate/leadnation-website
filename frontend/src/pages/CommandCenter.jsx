@@ -266,7 +266,7 @@ function TopBar({ P, cur, openPalette }) {
           )}
         </div>
         <span className="text-xs text-slate-400 hidden sm:inline">{cur.summary?.origin} → {cur.summary?.destination}</span>
-        <button onClick={openPalette} className="ml-auto flex items-center gap-1.5 text-xs text-cyan-200 px-3 py-1.5 rounded-lg border border-cyan-400/25 bg-cyan-500/10 hover:bg-cyan-500/20" data-testid="cc-palette-btn" title="Open the quick menu (Ctrl/⌘ + K)"><List size={14} weight="bold" /> Menu <span className="text-[10px] text-slate-400 hidden sm:inline">Ctrl K</span></button>
+        <button onClick={openPalette} className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-cyan-50 px-3 py-1.5 rounded-lg border border-cyan-300/70 bg-cyan-500/30 hover:bg-cyan-500/40 guide-glow transition-colors" data-testid="cc-palette-btn" title="Open the quick menu (Ctrl/⌘ + K)"><List size={14} weight="bold" /> Menu <span className="text-[10px] text-slate-400 hidden sm:inline">Ctrl K</span></button>
         {confirmDel ? (
           <span className="flex items-center gap-2 text-xs" data-testid="cc-delete-confirm">
             <span className="text-rose-200">Delete this project for good?</span>
@@ -500,8 +500,7 @@ function Costing({ P, cur, setModule }) {
             </ResponsiveSelect>
           </Lbl>
           <Lbl t="Margin %" info="The profit you want to add on top of your cost, as a percentage. Example: 10 means your selling price is cost plus 10%."><input data-testid="cc-margin" type="number" className={inputCls} value={cur.marginPct} onChange={(e) => P.update({ marginPct: e.target.value })} /></Lbl>
-          <Lbl t="Your currency" info="The currency you type your costs in and quote the buyer in. Most exporters quote in USD."><ResponsiveSelect data-testid="cc-txn-cur" className={inputCls} value={cur.transactionCurrency} onChange={(e) => P.update({ transactionCurrency: e.target.value })}>{CUR.map((c) => <option key={c}>{c}</option>)}</ResponsiveSelect></Lbl>
-          <Lbl t="Global currency" info="A second currency to compare against, for example EUR. We convert your FOB, CIF and selling price into it at the live rate."><ResponsiveSelect data-testid="cc-global-cur" className={inputCls} value={cur.globalCurrency} onChange={(e) => P.update({ globalCurrency: e.target.value })}>{CUR.map((c) => <option key={c}>{c}</option>)}</ResponsiveSelect></Lbl>
+          <Lbl t="Currency you are dealing in" info="The currency of this deal. You type your costs in it, and your price, quotation, invoices and every calculation in the next steps use it. Most exporters deal in USD."><ResponsiveSelect data-testid="cc-txn-cur" className={inputCls} value={cur.transactionCurrency} onChange={(e) => P.update({ transactionCurrency: e.target.value })}>{CUR.map((c) => <option key={c}>{c}</option>)}</ResponsiveSelect></Lbl>
         </div>
         <div className="mt-2 text-[11px] text-slate-400 inline-flex items-center gap-1"><Info size={12} className="text-cyan-300" /> {INCOTERM_INFO[cur.incoterm]}</div>
       </Card>
@@ -525,9 +524,9 @@ function Costing({ P, cur, setModule }) {
       {q && (
         <Card title="Your price & profit" icon={Lightning} testid="cc-costing-result">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <Kpi label="FOB" value={fmtCur(q.fob.total, tc)} explain="fob" quote={q} sub={fmtCur(q.currency.converted.fob.global, q.currency.global)} />
-            <Kpi label="CIF" value={fmtCur(q.cif.total, tc)} explain="cif" quote={q} sub={fmtCur(q.currency.converted.cif.global, q.currency.global)} />
-            <Kpi label={`Landed (${q.importer.name})`} value={fmtCur(q.destination.landed, tc)} explain="landed" quote={q} accent="text-emerald-300" sub={fmtCur(q.currency.converted.landed.global, q.currency.global)} />
+            <Kpi label="FOB" value={fmtCur(q.fob.total, tc)} explain="fob" quote={q} sub={q.currency.exporterLocal !== tc && q.currency.converted.fob.exporterLocal != null ? fmtCur(q.currency.converted.fob.exporterLocal, q.currency.exporterLocal) : undefined} />
+            <Kpi label="CIF" value={fmtCur(q.cif.total, tc)} explain="cif" quote={q} sub={q.currency.exporterLocal !== tc && q.currency.converted.cif.exporterLocal != null ? fmtCur(q.currency.converted.cif.exporterLocal, q.currency.exporterLocal) : undefined} />
+            <Kpi label={`Landed (${q.importer.name})`} value={fmtCur(q.destination.landed, tc)} explain="landed" quote={q} accent="text-emerald-300" sub={q.currency.exporterLocal !== tc && q.currency.converted.landed.exporterLocal != null ? fmtCur(q.currency.converted.landed.exporterLocal, q.currency.exporterLocal) : undefined} />
             <Kpi label="Selling price" value={fmtCur(q.pricing.selling, tc)} explain="selling" quote={q} accent="text-violet-300" sub={`your profit ${fmtCur(q.pricing.profit, tc)}`} />
           </div>
           <div className="mt-4 space-y-1" data-testid="cc-waterfall">
