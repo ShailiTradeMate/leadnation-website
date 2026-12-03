@@ -40,7 +40,9 @@ DETAIL_KEYS = ["buyerContact", "buyerCompany", "buyerAddress", "buyerCity", "buy
                "transshipment", "samplePolicy", "inspection", "notes", "quotationNo", "docDate", "invoiceNo",
                "piNo", "buyerOrderNo", "buyerOrderDate", "exporterRef", "otherRef", "irn", "unitPrice",
                "showOptions", "showDutyNote", "claimRodtep", "awbNo", "awbNoMode", "packingListNo", "sealNo",
-               "dimensions", "volumeCbm"]
+               "dimensions", "volumeCbm", "buyerGeid"]
+ITEM_KEYS = ["description", "hs", "qty", "unit", "unitPrice", "packages", "marks", "netWeight", "grossWeight"]
+MAX_ITEMS = 25
 UNIT_LABEL = {"unit": "PCS", "kg": "KG", "mt": "MT", "ton": "TON", "lb": "LB", "qtl": "QTL", "ltr": "LTR",
               "cbm": "CBM", "dozen": "DOZ", "carton": "CTN", "bag": "BAG", "pallet": "PLT",
               "fcl20": "x 20' FCL", "fcl40": "x 40' FCL"}
@@ -134,7 +136,32 @@ def _details(p):
         v = saved.get(k)
         if v not in (None, ""):
             d[k] = v
+    d["items"] = _clean_items(saved.get("items"))
     return d
+
+
+def _clean_items(items):
+    out = []
+    for it in (items if isinstance(items, list) else [])[:MAX_ITEMS]:
+        if isinstance(it, dict):
+            out.append({k: str(it.get(k) or "")[:600].strip() for k in ITEM_KEYS})
+    return out
+
+
+def _item_amount(it):
+    return round(_f(it["qty"]) * _f(it["unitPrice"]), 2)
+
+
+def _sum_text(values):
+    """Adds free-text weights / package counts when they share a unit ("100 kg" + "50 kg"), else lists them."""
+    vals = [str(v).strip() for v in values if str(v or "").strip()]
+    if len(vals) < 2:
+        return vals[0] if vals else ""
+    parts = [re.fullmatch(r"([\d,]*\.?\d+)\s*(.*)", v) for v in vals]
+    if all(parts) and len({m.group(2).lower() for m in parts}) == 1:
+        total = sum(float(m.group(1).replace(",", "")) for m in parts)
+        return f"{_qty(total)} {parts[0].group(2)}".strip()
+    return " + ".join(vals)
 
 
 def _pricing(p, d):
@@ -151,14 +178,16 @@ def _pricing(p, d):
     base = bases.get(term, fob)
     dp = 2 if base * (1 + m / 100) >= 1 else 4
     unit = _f(d.get("unitPrice")) or round(base * (1 + m / 100), dp)
-    total = round(unit * qty, 2)
+    extra = round(sum(_item_amount(it) for it in d.get("items") or []), 2)
+    main_total = round(unit * qty, 2)
+    total = round(main_total + extra, 2)
     ratio = unit / base if base > 0 else 1 + m / 100
-    fob_value = round(fob * ratio * qty, 2) if term not in ORIGIN_TERMS else total
+    fob_value = round((fob * ratio * qty if term not in ORIGIN_TERMS else main_total) + extra, 2)
     ins_t = round(_f(c.get("insurance")) * ratio * qty, 2) if term in ("CIF", "CIP", "DAP", "DPU", "DDP") else 0.0
     freight_t = round(total - fob_value - ins_t, 2)
     options = [{"term": t, "unit": unit if t == term else round(bases[t] * ratio, dp)}
                for t in ("EXW", "FOB", "CFR", "CIF") if bases[t] > 0]
-    return {"term": term, "qty": qty, "unit": unit, "dp": dp, "total": total, "freight": freight_t,
+    return {"term": term, "qty": qty, "unit": unit, "dp": dp, "total": total, "mainTotal": main_total, "freight": freight_t,
             "insurance": ins_t, "fobValue": fob_value, "options": options,
             "currency": (p.get("transactionCurrency") or "USD").upper(),
             "uom": UNIT_LABEL.get(p.get("unit") or "unit", (p.get("unit") or "unit").upper())}
@@ -183,6 +212,21 @@ def _missing(dtype, p, c, d, pr):
         need("details", "portLoading", "Port of loading (named place for your Incoterm)")
     elif pr["term"] != "EXW":
         need("details", "portDischarge", "Port of discharge (named place for your Incoterm)")
+    for i, it in enumerate(d.get("items") or []):
+        n = i + 2
+
+        def need_item(field, label, ok=None):
+            if not (ok if ok is not None else it[field]):
+                out.append({"scope": "items", "key": f"{i}-{field}", "label": f"Product {n}: {label}"})
+
+        need_item("description", "description of goods")
+        need_item("qty", "quantity", ok=_f(it["qty"]) > 0)
+        if dtype != "packing":
+            need_item("unitPrice", "price per unit", ok=_f(it["unitPrice"]) > 0)
+        if dtype in ("commercial", "packing"):
+            need_item("packages", "number & kind of packages")
+            need_item("netWeight", "net weight")
+            need_item("grossWeight", "gross weight")
     have = {m["key"] for m in out}
     if dtype in ("proforma", "commercial", "packing"):
         need("details", "buyerAddress", "Buyer address")
@@ -274,6 +318,15 @@ def _goods_desc(d):
     return "\n".join(x for x in parts if x)
 
 
+def _item_qty(it, pr):
+    return f"{_qty(_f(it['qty']))} {it['unit'] or pr['uom']}".strip()
+
+
+def _item_price(it, pr):
+    u = _f(it["unitPrice"])
+    return _money(u, 2 if u >= 1 else 4)
+
+
 def _foot(pr):
     cur = pr["currency"]
     foot = []
@@ -326,7 +379,9 @@ def build_blocks(dtype, p, c, d, pr, logo=None):
             {"t": "table",
              "cols": [("Description of goods", .46, "L"), ("HS Code", .12, "C"), ("Quantity", .14, "R"),
                       (f"Unit price ({cur})", .13, "R"), (f"Amount ({cur})", .15, "R")],
-             "rows": [[_goods_desc(d), d["hs8"], qty_txt, _money(pr["unit"], pr["dp"]), _money(pr["total"])]],
+             "rows": [[_goods_desc(d), d["hs8"], qty_txt, _money(pr["unit"], pr["dp"]), _money(pr["mainTotal"])]]
+             + [[it["description"], it["hs"], _item_qty(it, pr), _item_price(it, pr), _money(_item_amount(it))]
+                for it in d["items"]],
              "foot": _foot(pr), "words": _words(pr["total"], cur)},
         ]
         if d["showOptions"] and len(pr["options"]) > 1:
@@ -407,11 +462,13 @@ def build_blocks(dtype, p, c, d, pr, logo=None):
                   ("Description of goods", .29, "L"), ("HS Code", .1, "C"), ("Quantity", .11, "R"),
                   (f"Rate ({cur})", .09, "R"), (f"Amount ({cur})", .12, "R")],
          "rows": [["\n".join(x for x in [d["marks"], d["containerNo"]] if x), d["packages"], _goods_desc(d), d["hs8"],
-                   qty_txt, _money(pr["unit"], pr["dp"]), _money(pr["total"])]],
+                   qty_txt, _money(pr["unit"], pr["dp"]), _money(pr["mainTotal"])]]
+         + [[it["marks"], it["packages"], it["description"], it["hs"], _item_qty(it, pr), _item_price(it, pr),
+             _money(_item_amount(it))] for it in d["items"]],
          "foot": _foot(pr), "words": _words(pr["total"], cur)},
     ]
-    weights = " | ".join(x for x in [f"Net weight: {d['netWeight']}" if d["netWeight"] else "",
-                                     f"Gross weight: {d['grossWeight']}" if d["grossWeight"] else ""] if x)
+    net, gross = _totals(d)[1:]
+    weights = " | ".join(x for x in [f"Net weight: {net}" if net else "", f"Gross weight: {gross}" if gross else ""] if x)
     if pro:
         lines = [x for x in [
             weights,
@@ -446,6 +503,11 @@ def build_blocks(dtype, p, c, d, pr, logo=None):
                     "and that all particulars are true and correct."]
     blocks.append(sign)
     return blocks
+
+
+def _totals(d):
+    lines = [d] + d["items"]
+    return tuple(_sum_text([x[k] for x in lines]) for k in ("packages", "netWeight", "grossWeight"))
 
 
 def _packing_blocks(p, c, d, pr, logo, india, origin, dest, incoterm, qty_txt, sign):
@@ -483,10 +545,12 @@ def _packing_blocks(p, c, d, pr, logo, india, origin, dest, incoterm, qty_txt, s
         {"t": "table",
          "cols": [("Marks & Nos.", .14, "L"), ("No. & kind of pkgs.", .15, "L"), ("Description of goods", .29, "L"),
                   ("HS Code", .1, "C"), ("Quantity", .1, "R"), ("Net weight", .11, "R"), ("Gross weight", .11, "R")],
-         "rows": [[d["marks"], d["packages"], _goods_desc(d), d["hs8"], qty_txt, d["netWeight"], d["grossWeight"]]],
+         "rows": [[d["marks"], d["packages"], _goods_desc(d), d["hs8"], qty_txt, d["netWeight"], d["grossWeight"]]]
+         + [[it["marks"], it["packages"], it["description"], it["hs"], _item_qty(it, pr), it["netWeight"],
+             it["grossWeight"]] for it in d["items"]],
          "foot": []},
         {"t": "text", "title": "Totals", "lines": [
-            f"Total packages: {d['packages']}   |   Total net weight: {d['netWeight']}   |   Total gross weight: {d['grossWeight']}"
+            "Total packages: {}   |   Total net weight: {}   |   Total gross weight: {}".format(*_totals(d))
             + (f"   |   Total volume: {d['volumeCbm']} CBM" if d["volumeCbm"] else "")]
             + ([d["notes"]] if d["notes"] else [])},
     ]
@@ -571,6 +635,8 @@ async def put_details(pid: str, body: DetailsIn, authorization: Optional[str] = 
     owner, otype = _owner(authorization, x_trade_session)
     p = await _project(pid, owner, otype)
     saved = p.get("docDetails") or {}
+    if "items" in (body.data or {}):
+        saved["items"] = _clean_items(body.data["items"])
     for k, v in (body.data or {}).items():
         if k in DETAIL_KEYS:
             saved[k] = v if isinstance(v, bool) else str(v)[:1500].strip()

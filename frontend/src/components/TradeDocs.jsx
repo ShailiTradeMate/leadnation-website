@@ -13,6 +13,7 @@ import {
 } from "@phosphor-icons/react";
 import { DocPreviewModal } from "@/components/TradeDocPreview";
 import { BuyerMessage } from "@/components/TradeDocMessage";
+import { ExtraItems } from "@/components/TradeDocItems";
 
 import { Field, InfoTip, HELP, inputCls } from "@/components/TradeDocField";
 
@@ -181,9 +182,9 @@ export function TradeDocs({ P, cur, onDownloaded, initialGroup = "", goCosting }
     const g = GROUPS.find((gr) => gr.scope === m.scope && gr.fields.some((f) => f[0] === m.key));
     setPreview(null);
     if (m.scope === "costing") { goCosting?.(); return; }
-    if (g) setOpenGroup(g.id);
+    if (m.scope === "items") setOpenGroup("product"); else if (g) setOpenGroup(g.id);
     setTimeout(() => {
-      const el = document.querySelector(`[data-testid="td-field-${m.key}"]`);
+      const el = document.querySelector(`[data-testid="td-${m.scope === "items" ? "item" : "field"}-${m.key}"]`);
       if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus({ preventScroll: true }); }
     }, 150);
   };
@@ -239,6 +240,7 @@ export function TradeDocs({ P, cur, onDownloaded, initialGroup = "", goCosting }
                 )}
               </div>
             )}
+            {g.id === "product" && <div className="sm:col-span-2 order-last"><div className="grid"><ExtraItems items={details.items || []} onChange={(v) => setD("items", v)} needKeys={needKeys} /></div></div>}
             {g.id === "terms" && (
               <div className="sm:col-span-2 space-y-2">
                 {TOGGLES.filter((t) => !t[2] || isIndia).map(([k, label]) => (

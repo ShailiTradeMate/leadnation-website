@@ -333,3 +333,8 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Menu button always highlighted (glow). "Your currency" renamed "Currency you are dealing in" with new (i).
 - Global currency field removed from Command Center; FOB/CIF/Landed sub-lines now show the exporter's home currency (only when different). Backend `globalCurrency` param untouched (still used by the separate Landed Cost tool).
 - Guide step chips (all 4) are clickable to jump back to any step.
+
+## 2026-12-03 — Multiple product lines + buyer select
+- `docDetails.items` (max 25): extra product lines {description, hs, qty, unit, unitPrice, packages, marks, netWeight, grossWeight}; rendered on all 4 docs, totals summed (`_pricing.mainTotal/total`, `_totals`, `_sum_text`). Missing entries use scope `items`, key `{index}-{field}`. UI: `components/TradeDocItems.jsx` in Product group.
+- Command Center buyers step: card opens `BuyerSelectModal` (uses POST /api/buyers/{geid}/contact). Subscriber → details + Select/Close; 402 → "See plans" (/pricing). Select writes buyer fields + `buyerGeid` to docDetails and project.buyer; one buyer per project (replace).
+- Not verified with a real subscriber login (contact response was simulated in the browser test).

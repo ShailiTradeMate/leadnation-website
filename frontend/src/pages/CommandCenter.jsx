@@ -228,7 +228,7 @@ export default function CommandCenter() {
               {module === "documents" && <Documents P={P} cur={cur} compliance={compliance} />}
               {module === "routes" && <Routes cur={cur} />}
               {module === "risk" && <Risk cur={cur} />}
-              {module === "buyers" && <Buyers cur={cur} setModule={setModule} />}
+              {module === "buyers" && <Buyers P={P} cur={cur} setModule={setModule} />}
               {module === "reports" && <Reports P={P} cur={cur} compliance={compliance} docGroup={docGroup} onDownloaded={() => markDone("reports")} goCosting={() => { setModule("costing"); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
               {module === "brain" && <BrainModule cur={cur} P={P} />}
               {module === "settings" && <Settings P={P} cur={cur} />}
@@ -642,10 +642,10 @@ function Risk({ cur }) {
   );
 }
 
-function Buyers({ cur, setModule }) {
+function Buyers({ P, cur, setModule }) {
   return (
     <>
-      <CommandBuyers hs={cur.hs || cur.lastQuote?.hsCode || ""} product={cur.product} country={cur.summary?.destination || cur.lastQuote?.importer?.name || ""} />
+      <CommandBuyers hs={cur.hs || cur.lastQuote?.hsCode || ""} product={cur.product} country={cur.summary?.destination || cur.lastQuote?.importer?.name || ""} P={P} cur={cur} />
       <div className="flex justify-end"><NextBtn testid="cc-buyers-next-docs" onClick={() => setModule("reports")}>Next: Create documents</NextBtn></div>
     </>
   );
