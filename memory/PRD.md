@@ -349,3 +349,6 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 
 ## 2026-12-03 — Stricter public buyer rule
 - `PUBLIC_Q` (buyer_membership.py) now requires both `contact.email` and `contact.phone`; applies to search, meta, SEO counts, Command Center. Buyer profile endpoint 404s for buyers missing either. No records deleted. Preview count 32,817 → 32,790.
+
+## 2026-12-04 — Admin Payments & subscription modal "Not Found"
+- Cause: in backend/admin_ops.py the `@router.get("/users/{uid}/payments")` decorator had been joined onto the preceding comment line (commit 40d4404, 2026-12-02), so the route was never registered → 404. Fixed by restoring the newline. Verified GET 200 as main admin in preview; grant POST and sub-admin path not exercised.

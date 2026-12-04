@@ -541,7 +541,8 @@ async def send_nudge(uid: str, body: NudgeIn, actor: dict = Depends(require_perm
     return {"ok": True, "email": email_res, "whatsapp": ctx["whatsapp"], "nudge": _clean(doc)}
 
 
-# ================= C3 — Payments & subscriptions =================@router.get("/users/{uid}/payments")
+# ================= C3 — Payments & subscriptions =================
+@router.get("/users/{uid}/payments")
 async def user_payments(uid: str, actor: dict = Depends(require_perm("payments.view"))):
     user, sub, ov = await _resolve(uid, actor)
     keys = [k for k in {uid, user.get("customer_id"), sub.get("customer_id")} if k]
