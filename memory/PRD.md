@@ -352,3 +352,8 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 
 ## 2026-12-04 — Admin Payments & subscription modal "Not Found"
 - Cause: in backend/admin_ops.py the `@router.get("/users/{uid}/payments")` decorator had been joined onto the preceding comment line (commit 40d4404, 2026-12-02), so the route was never registered → 404. Fixed by restoring the newline. Verified GET 200 as main admin in preview; grant POST and sub-admin path not exercised.
+
+## 2026-12-04 — Sub-admin check (sakshi@vametra.com, preview, shared Atlas DB)
+- Login OK; payments view 200 after the route fix; grant → approval request (awaiting main-admin sign-off), revoke 403 by design.
+- By design sub-admins see/search ONLY users allocated to them (`users.view_assigned`, `_resolve` 403 otherwise). Sakshi has 1 allocated user (test account Vaibhav Deshmane). Owner expects "search any customer" — not changed, awaiting decision.
+- Left one pending test approval request 37b0174c… (subscription, Vaibhav Deshmane) — to be declined by main admin.
