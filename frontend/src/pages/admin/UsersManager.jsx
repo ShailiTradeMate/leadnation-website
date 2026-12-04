@@ -270,7 +270,7 @@ export default function UsersManager() {
             ))}
             {!loading && rows.length === 0 && !err && (
               <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-500" data-testid="admin-users-empty">
-                {role === "sub_admin" ? "No users have been allocated to you yet." : "No users found."}
+                {role === "sub_admin" ? "No users found." : "No users found."}
               </td></tr>
             )}
             {loading && <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-500">Loading users…</td></tr>}
@@ -279,7 +279,7 @@ export default function UsersManager() {
       </div>
       <p className="text-[11px] text-slate-500">
         {role === "sub_admin"
-          ? "You see only the users allocated to you. Approve/reject recommendations go to the main admin for final sign-off."
+          ? "You can search and open any customer. Approvals, edits and subscription grants you raise go to the main admin for final sign-off."
           : "Full platform visibility — everyone who has registered, whether or not they've applied for verification."}
       </p>
     </div>

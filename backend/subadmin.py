@@ -461,10 +461,6 @@ async def admin_users(q: Optional[str] = None, status: Optional[str] = None,
             continue
         rows.append(_row_from({}, sub, overlays.get(suid) or {}))
 
-    if not staff.get("is_main"):
-        sid = staff.get("sid")
-        rows = [r for r in rows if r.get("assigned_to") == sid]
-
     if status:
         rows = [r for r in rows if r.get("status") == status]
 

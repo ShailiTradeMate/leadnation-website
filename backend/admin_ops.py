@@ -84,15 +84,12 @@ async def _user_doc(uid: str) -> dict:
 
 
 async def _resolve(uid: str, actor: dict):
-    """Load the user + their most relevant submission, enforcing sub-admin scope."""
+    """Load the user + their most relevant submission (sub-admins may open any customer)."""
     user = await _user_doc(uid)
     subs = await SUBS.find({"uid": uid}).to_list(50)
     if not user and not subs:
         raise HTTPException(404, "User not found.")
     sub = max(subs, key=_sub_rank) if subs else {}
-    if not actor.get("is_main"):
-        if not sub or sub.get("assigned_to") != actor.get("sid"):
-            raise HTTPException(403, "This user is not allocated to you.")
     ov = await OVERLAY.find_one({"uid": uid}) or {}
     return user, sub, ov
 

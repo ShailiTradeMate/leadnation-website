@@ -357,3 +357,6 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Login OK; payments view 200 after the route fix; grant → approval request (awaiting main-admin sign-off), revoke 403 by design.
 - By design sub-admins see/search ONLY users allocated to them (`users.view_assigned`, `_resolve` 403 otherwise). Sakshi has 1 allocated user (test account Vaibhav Deshmane). Owner expects "search any customer" — not changed, awaiting decision.
 - Left one pending test approval request 37b0174c… (subscription, Vaibhav Deshmane) — to be declined by main admin.
+
+## 2026-12-04 — Sub-admins can search/open any customer
+- Removed allocation scope from `/admin/users` list (subadmin.py) and `_resolve` (admin_ops.py). Role permissions unchanged: grants/edits/reviews still go to main-admin approval; revoke and delete remain main-admin only. Service-request scope untouched.
