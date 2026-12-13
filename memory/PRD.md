@@ -373,3 +373,9 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
   - Container locked once a 2nd product exists; blank quantity = fill to max; autosave (localStorage on tool page, `project.containerLoad` in Command Center).
   - Tool CTA → /command-center, plan attached to the open/new project (PENDING_KEY). Documents default packages / dimensions / gross weight / volume and extra product lines from `containerLoad` (trade_docs._details).
 - Not tested: mobile layout, the motion itself (only end frames screenshotted), real paid packing-list download with the plan.
+
+## 2026-12-14 — Fill My Container: tighter packing, container tip, mobile, accuracy checks
+- `planner()` in lib/containerFill.js: upright packages may be turned 90°; floor layout by guillotine cuts (depth by size) + pinwheel 5-block; `shortest()` gives minimal length for partial quantities; 5 cm door gap (`DOOR_GAP`). Rows now carry `blocks` (scene renders from them).
+- `containerTip()`: smaller same-family container that still takes the whole typed order / bigger one when something is left out / "needs a second container". No freight rates exist in the app — "usually costs less" is by size only.
+- Mobile: scene first, form, then stats; scene drag disabled on touch (page scroll), wheel zoom off.
+- Checks (run by copying the lib to .mjs): /app/tests/container_fill_check.mjs (3000 random loads: no overlap / in bounds / payload; published pallet figures) and container_fill_exact_check.mjs (independent exact solver, 96/96 identical on small cases; larger cases timed out in the exact solver).

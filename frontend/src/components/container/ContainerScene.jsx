@@ -82,7 +82,8 @@ export default function ContainerScene({ result }) {
     const ship = new THREE.Group(); ship.add(buildShip()); scene.add(ship);
     const slot = new THREE.Group(); slot.position.y = DECK; ship.add(slot);
     const controls = new OrbitControls(camera, renderer.domElement);
-    Object.assign(controls, { enablePan: false, enableDamping: true, minDistance: 9, maxDistance: 60, maxPolarAngle: Math.PI / 2.15, minPolarAngle: 0.5 });
+    Object.assign(controls, { enablePan: false, enableZoom: false, enableDamping: true, maxPolarAngle: Math.PI / 2.15, minPolarAngle: 0.5 });
+    if (window.matchMedia("(pointer: coarse)").matches) { controls.enabled = false; renderer.domElement.style.touchAction = "pan-y"; }
     const state = { anim: null, tank: null, cam: null };
     const resize = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); };
     const ro = new ResizeObserver(resize); ro.observe(el); resize();
@@ -118,7 +119,7 @@ export default function ContainerScene({ result }) {
   }, []);
 
   const cid = result.c.id;
-  const sig = JSON.stringify(result.rows.map((r) => [r.loaded, r.a, r.b, r.h, r.x0, r.shape]));
+  const sig = JSON.stringify(result.rows.map((r) => [r.loaded, r.h, r.x0, r.shape, r.blocks]));
   useEffect(() => {
     const a = api.current; if (!a) return;
     const { slot, state } = a, c = result.c;
@@ -126,7 +127,8 @@ export default function ContainerScene({ result }) {
       slot.clear(); slot.userData.cid = cid;
       slot.add(buildContainer(c));
       const cargo = new THREE.Group(); cargo.name = "cargo"; slot.add(cargo);
-      state.cam = { pos: new THREE.Vector3(6 + c.L * 0.25, 4.6 + c.L * 0.12, 9.5 + c.L * 0.85), target: new THREE.Vector3(0, c.H * 0.4, 0) };
+      const far = Math.max(1, 1.3 / a.camera.aspect);
+      state.cam = { pos: new THREE.Vector3(6 + c.L * 0.25, 4.6 + c.L * 0.12, 9.5 + c.L * 0.85).multiplyScalar(far), target: new THREE.Vector3(0, c.H * 0.4, 0) };
       if (!slot.userData.placed) { slot.userData.placed = true; a.camera.position.copy(state.cam.pos).multiplyScalar(1.5); a.controls.target.copy(state.cam.target); }
     }
     const cargo = slot.getObjectByName("cargo"); cargo.clear(); state.tank = null; state.anim = null;
@@ -146,13 +148,16 @@ export default function ContainerScene({ result }) {
     const count = result.rows.reduce((s, r) => s + Math.ceil(r.loaded / (k * k * k)), 0) || 1, dur = Math.min(2.4, 0.6 + count * 0.004);
     result.rows.forEach((r, pi) => {
       if (!r.loaded) return;
-      const per = r.ny * r.nz, items = [];
-      for (let wx = 0; wx < r.walls; wx += k) for (let z = 0; z < r.nz; z += k) for (let y = 0; y < r.ny; y += k) {
-        if (wx * per + z * r.ny + y >= r.loaded) continue;
-        const nx = Math.min(k, r.walls - wx), nz = Math.min(k, r.nz - z), ny = Math.min(k, r.ny - y);
-        items.push({ x: -c.L / 2 + r.x0 + (wx + nx / 2) * r.a, y: (z + nz / 2) * r.h, z: -(r.ny * r.b) / 2 + (y + ny / 2) * r.b,
-          sx: nx * r.a, sy: nz * r.h, sz: ny * r.b, delay: (order++ / count) * dur });
-      }
+      const items = [];
+      r.blocks.forEach((b) => {
+        const per = b.ny * r.nz, walls = Math.ceil(b.n / per);
+        for (let wx = 0; wx < walls; wx += k) for (let z = 0; z < r.nz; z += k) for (let y = 0; y < b.ny; y += k) {
+          if (wx * per + z * b.ny + y >= b.n) continue;
+          const nx = Math.min(k, walls - wx), nz = Math.min(k, r.nz - z), ny = Math.min(k, b.ny - y);
+          items.push({ x: -c.L / 2 + r.x0 + b.x + (wx + nx / 2) * b.a, y: (z + nz / 2) * r.h, z: -c.W / 2 + b.z + (y + ny / 2) * b.b,
+            sx: nx * b.a, sy: nz * r.h, sz: ny * b.b, delay: (order++ / count) * dur });
+        }
+      });
       const g = r.shape === "drum" && k === 1 ? new THREE.CylinderGeometry(0.47, 0.47, 0.98, 18) : new THREE.BoxGeometry(0.955, r.shape === "bag" ? 0.9 : 0.955, 0.955);
       const mesh = new THREE.InstancedMesh(g, mat(COLORS[pi % COLORS.length], { roughness: r.shape === "bag" ? 0.95 : 0.6 }), items.length);
       mesh.frustumCulled = false; cargo.add(mesh); meshes.push({ mesh, items });

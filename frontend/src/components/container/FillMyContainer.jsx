@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ResponsiveSelect } from "@/components/ui/responsive-select";
-import { ArrowRight, CheckCircle, LockKey, Plus, Trash, WarningCircle, HandGrabbing } from "@phosphor-icons/react";
-import { CONTAINERS, PACKS, MEASURES, COLORS, MAX_PRODUCTS, packById, convert, fill, newProduct, newState } from "@/lib/containerFill";
+import { ArrowRight, CheckCircle, LockKey, Plus, Trash, WarningCircle, HandGrabbing, Lightbulb, ShieldCheck } from "@phosphor-icons/react";
+import { CONTAINERS, PACKS, MEASURES, COLORS, MAX_PRODUCTS, packById, convert, fill, containerTip, newProduct, newState } from "@/lib/containerFill";
 
 const ContainerScene = lazy(() => import("@/components/container/ContainerScene"));
 const inputCls = "w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 outline-none text-white text-sm focus:border-cyan-400/50 transition-colors";
@@ -23,7 +23,7 @@ function note(row, c, pack, isTank) {
   if (row.limit === "size") return ["warn", `One ${pack.label.toLowerCase()} is bigger than this container. Check the size or pick a larger container.`];
   if (row.max === 0) return ["warn", "There is no room left in this container."];
   if (row.left > 0) return ["warn", `Only ${n0(row.loaded)} of ${n0(row.loaded + row.left)} ${what} fit. ${n0(row.left)} are left out${row.limit === "weight" ? ` because the container can carry ${n0(c.payload)} kg` : ""}.`];
-  return ["ok", `${n0(row.loaded)} ${what} loaded. Up to ${n0(row.max)} fit${row.limit === "weight" ? ` (limited by the ${n0(c.payload)} kg weight limit)` : ""}.`];
+  return ["ok", `${n0(row.loaded)} ${what} loaded. Up to ${n0(row.max)} fit${row.limit === "weight" ? ` (limited by the ${n0(c.payload)} kg weight limit)` : ""}.${row.turned ? " Some are turned sideways to fit more." : ""}`];
 }
 
 export function FillMyContainer({ initial, productHint = "", onChange, doneLabel, onDone }) {
@@ -50,11 +50,13 @@ export function FillMyContainer({ initial, productHint = "", onChange, doneLabel
   const remove = (i) => setS((v) => ({ ...v, active: Math.max(0, i - 1), products: v.products.filter((_, n) => n !== i) }));
   const canAdd = !isTank && s.products.length < MAX_PRODUCTS && result.rows.every((r) => r.loaded > 0);
   const [tone, msg] = note(row, c, pack, isTank);
+  const [tip, setTip] = useState(null);
+  useEffect(() => { const t = setTimeout(() => setTip(containerTip(s, result)), 400); return () => clearTimeout(t); }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
   const dimFields = pack.shape === "drum" ? [["l", "Diameter"], ["h", "Height"]] : [["l", "Length"], ["w", "Width"], ["h", "Height"]];
 
   return (
     <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5 items-start" data-testid="fmc">
-      <div className="glass rounded-3xl p-5 sm:p-6 space-y-5">
+      <div className="glass rounded-3xl p-5 sm:p-6 space-y-5 order-2 lg:order-1">
         <div>
           <div className="text-[11px] font-mono-display uppercase tracking-widest text-cyan-300">1 · Pick your container</div>
           <div className="mt-2">
@@ -100,7 +102,7 @@ export function FillMyContainer({ initial, productHint = "", onChange, doneLabel
               ))}
             </>}
             <Lbl t={isTank ? "How many litres?" : `How many ${pack.plural}?`} className="col-span-3">
-              <input data-testid="fmc-qty" type="number" min="0" inputMode="numeric" className={inputCls} value={p.qty} placeholder={`Blank = fill it (${n0(isTank ? row.max * 0.95 : row.max || 0)})`} onChange={(e) => setP({ qty: e.target.value })} />
+              <input data-testid="fmc-qty" type="number" min="0" inputMode="numeric" className={inputCls} value={p.qty} placeholder={`Blank = max ${n0(isTank ? row.max * 0.95 : row.max || 0)}`} onChange={(e) => setP({ qty: e.target.value })} />
             </Lbl>
             <Lbl t={isTank ? "Weight of 1 litre (kg)" : `Weight of one ${pack.label.split(" ")[0].toLowerCase()} (kg)`} className="col-span-3">
               <input data-testid="fmc-weight" type="number" min="0" inputMode="decimal" className={inputCls} value={p.weight} placeholder={isTank ? "1" : "Optional"} onChange={(e) => setP({ weight: e.target.value })} />
@@ -123,16 +125,16 @@ export function FillMyContainer({ initial, productHint = "", onChange, doneLabel
         </div>
       </div>
 
-      <div className="space-y-4 lg:sticky lg:top-24">
-        <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-[#050b1a] h-[340px] sm:h-[440px]">
+      <div className="contents lg:block lg:space-y-4 lg:sticky lg:top-24 lg:order-2">
+        <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-[#050b1a] h-[250px] sm:h-[440px] order-1">
           <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-slate-500">Loading your ship…</div>}>
             {sceneResult && <ContainerScene result={sceneResult} />}
           </Suspense>
           <div className="absolute top-3 left-3 text-[11px] font-mono-display uppercase tracking-widest text-cyan-200 bg-black/40 backdrop-blur px-2.5 py-1 rounded-full pointer-events-none" data-testid="fmc-scene-label">{c.label}</div>
-          <div className="absolute bottom-3 right-3 text-[11px] text-slate-300 bg-black/40 backdrop-blur px-2.5 py-1 rounded-full pointer-events-none inline-flex items-center gap-1.5"><HandGrabbing size={13} /> Drag to look around</div>
+          <div className="absolute bottom-3 right-3 text-[11px] text-slate-300 bg-black/40 backdrop-blur px-2.5 py-1 rounded-full pointer-events-none hidden sm:inline-flex items-center gap-1.5"><HandGrabbing size={13} /> Drag to look around</div>
         </div>
 
-        <div className="glass rounded-3xl p-5">
+        <div className="glass rounded-3xl p-5 order-3">
           <div className="flex items-end justify-between gap-3 flex-wrap">
             <div>
               <div className="font-display font-extrabold text-3xl sm:text-4xl text-white" data-testid="fmc-total">{n0(result.total)}</div>
@@ -155,10 +157,27 @@ export function FillMyContainer({ initial, productHint = "", onChange, doneLabel
               ))}
             </ul>
           )}
+          {tip && (
+            <div className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-400/10 px-3.5 py-3 text-xs text-amber-100 flex items-start gap-2" data-testid="fmc-tip">
+              <Lightbulb size={16} weight="fill" className="text-amber-300 shrink-0 mt-0.5" />
+              <span>
+                {tip.kind === "smaller" && `This whole order also fits in a ${tip.label}, which usually costs less to ship. `}
+                {tip.kind === "bigger" && `Everything fits in a ${tip.label}. `}
+                {tip.kind === "many" && "This order is too big for one container of this type. Plan a second container for what is left out."}
+                {tip.id && (locked
+                  ? <span className="text-amber-200/80">Remove the extra products to change the container.</span>
+                  : <button type="button" data-testid="fmc-tip-switch" onClick={() => setContainer(tip.id)} className="underline underline-offset-2 font-semibold text-white hover:text-amber-200 transition-colors">Switch to {tip.label}</button>)}
+              </span>
+            </div>
+          )}
           {onDone && result.total > 0 && (
             <button type="button" data-testid="fmc-done" onClick={() => onDone(s)} className="btn-primary w-full justify-center mt-5">{doneLabel} <ArrowRight size={16} weight="bold" /></button>
           )}
-          <p className="text-[11px] text-slate-500 mt-3">{isTank ? "Blank fills the tank to 95%, the usual safe level." : "Packages are kept upright and loaded from the back wall to the doors."} Sizes are typical for each container; confirm the exact figures with your shipping line.</p>
+          <p className="text-[11px] text-slate-500 mt-3 flex items-start gap-1.5" data-testid="fmc-check">
+            <ShieldCheck size={13} className="text-emerald-300 shrink-0 mt-0.5" />
+            <span>{isTank ? "Blank fills the tank to 95%, the usual safe level."
+              : "Checked: every package has its own place inside the container. Packages stay upright, may be turned sideways, and 5 cm is kept free at the doors."} Container sizes are typical; confirm the exact figures with your shipping line.</span>
+          </p>
         </div>
       </div>
     </div>

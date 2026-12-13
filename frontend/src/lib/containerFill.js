@@ -42,6 +42,69 @@ export const newProduct = (pack = "carton", name = "") => {
 };
 export const newState = (name = "") => ({ container: "20std", active: 0, products: [newProduct("carton", name)] });
 
+export const DOOR_GAP = 0.05; // metres kept free at the doors so they can close
+const EPS = 1e-9, fl = (v) => Math.floor(v + EPS);
+
+// Best floor layout of l x w packages (upright, may be turned 90 degrees) in an X x Y rectangle, built from straight cuts.
+export function planner(l, w) {
+  const memo = new Map(), small = Math.min(l, w);
+  const cuts = (X, a, b) => { const out = []; for (let c = a; c < X - small + EPS; c += a) out.push(c); if (Math.abs(a - b) > EPS) for (let c = b; c < X - small + EPS; c += b) out.push(c); return out; };
+  const norms = new Map();
+  const normal = (D) => { // lengths that can be made from whole packages, strictly inside D
+    const key = Math.round(D * 1e5); let v = norms.get(key); if (v) return v;
+    const set = new Set();
+    for (let i = 0; i * l < D - EPS && set.size < 400; i++) for (let j = 0; i * l + j * w < D - EPS; j++) if (i + j) set.add(Math.round((i * l + j * w) * 1e5));
+    v = [...set].sort((p, q) => p - q).map((t) => t / 1e5); norms.set(key, v); return v;
+  };
+  const best = (X, Y, d) => {
+    if (X + EPS < small || Y + EPS < small) return { n: 0 };
+    const key = `${d},${Math.round(X * 1e5)},${Math.round(Y * 1e5)}`;
+    let r = memo.get(key); if (r) return r;
+    const A = fl(X / l) * fl(Y / w), B = fl(X / w) * fl(Y / l);
+    r = A >= B ? { n: A, turn: false } : { n: B, turn: true };
+    if (d > 0) {
+      const xs = normal(X), ys = normal(Y);
+      if (xs.length * ys.length <= 70) { // pinwheel: four blocks around a centre block
+        const f = (x, y) => (x + EPS < small || y + EPS < small ? 0 : Math.max(fl(x / l) * fl(y / w), fl(x / w) * fl(y / l)));
+        for (const x1 of xs) for (const x2 of xs) { if (x2 <= x1 + EPS) continue; for (const y1 of ys) for (const y2 of ys) { if (y1 <= y2 + EPS) continue;
+          const n = f(x1, y1) + f(X - x1, y2) + f(X - x2, Y - y2) + f(x2, Y - y1) + f(x2 - x1, y1 - y2);
+          if (n > r.n) r = { n, pin: [x1, x2, y1, y2] }; } }
+      }
+      cuts(X, l, w).forEach((c) => { const n = best(c, Y, d - 1).n + best(X - c, Y, d - 1).n; if (n > r.n) r = { n, axis: "x", c, d }; });
+      cuts(Y, l, w).forEach((c) => { const n = best(X, c, d - 1).n + best(X, Y - c, d - 1).n; if (n > r.n) r = { n, axis: "y", c, d }; });
+    }
+    memo.set(key, r); return r;
+  };
+  const emit = (X, Y, d, x, z, out) => {
+    const r = best(X, Y, d);
+    if (!r.n) return;
+    if (r.pin) { const [x1, x2, y1, y2] = r.pin;
+      [[x1, y1, 0, 0], [X - x1, y2, x1, 0], [X - x2, Y - y2, x2, y2], [x2, Y - y1, 0, y1], [x2 - x1, y1 - y2, x1, y2]].forEach(([bx, by, ox, oz]) => emit(bx, by, 0, x + ox, z + oz, out)); return; }
+    if (r.axis === "x") { emit(r.c, Y, d - 1, x, z, out); emit(X - r.c, Y, d - 1, x + r.c, z, out); return; }
+    if (r.axis === "y") { emit(X, r.c, d - 1, x, z, out); emit(X, Y - r.c, d - 1, x, z + r.c, out); return; }
+    const a = r.turn ? w : l, b = r.turn ? l : w;
+    out.push({ x, z, a, b, nx: fl(X / a), ny: fl(Y / b) });
+  };
+  const depth = (X, Y) => { const P = fl(X / l) + fl(X / w) + fl(Y / l) + fl(Y / w); return P <= 40 ? 3 : P <= 160 ? 2 : P <= 700 ? 1 : 0; };
+  return {
+    count: (X, Y) => best(X, Y, depth(X, Y)).n,
+    blocks: (X, Y) => { const out = []; emit(X, Y, depth(X, Y), 0, 0, out); return out.sort((p, q) => p.x - q.x || p.z - q.z); },
+  };
+}
+
+// Shortest length (from the allowed steps) that still holds `floorNeeded` packages on the floor.
+function shortest(plan, Lmax, W, l, w, floorNeeded) {
+  const nl = fl(Lmax / l), nw = fl(Lmax / w), set = new Set();
+  const mix = nl * nw <= 4000;
+  for (let i = 0; i <= nl; i++) { if (mix) { for (let j = 0; j <= nw; j++) if (i * l + j * w <= Lmax + EPS) set.add(Math.round((i * l + j * w) * 1e6)); } else set.add(Math.round(i * l * 1e6)); }
+  if (!mix) for (let j = 0; j <= nw; j++) set.add(Math.round(j * w * 1e6));
+  const cand = [...set].sort((a, b) => a - b).map((v) => v / 1e6);
+  let lo = 0, hi = cand.length - 1;
+  if (plan.count(cand[hi], W) < floorNeeded) return Lmax;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (plan.count(cand[mid], W) >= floorNeeded) hi = mid; else lo = mid + 1; }
+  return cand[lo];
+}
+
 // Loads products one after another from the back wall towards the doors, each kept upright.
 export function fill(state) {
   const c = containerById(state.container);
@@ -50,31 +113,46 @@ export function fill(state) {
   const rows = state.products.map((p) => {
     const k = toM(p.mu), pk = packById(p.pack);
     const l = num(p.l) * k, w = (pk.shape === "drum" ? num(p.l) : num(p.w)) * k, h = num(p.h) * k, unitKg = num(p.weight);
-    const out = { ok: l > 0 && w > 0 && h > 0, max: 0, loaded: 0, left: 0, a: l, b: w, h, x0: x, nx: 0, ny: 0, nz: 0, walls: 0, shape: pk.shape, limit: "" };
+    const out = { ok: l > 0 && w > 0 && h > 0, max: 0, loaded: 0, left: 0, h, x0: x, nz: 0, blocks: [], shape: pk.shape, limit: "", kg: 0, cbm: 0, turned: false };
     if (!out.ok) return out;
-    let best = null;
-    [[l, w], [w, l]].forEach(([a, b]) => {
-      const nx = Math.floor((c.L - x + 1e-9) / a), ny = Math.floor((c.W + 1e-9) / b), nz = Math.floor((c.H + 1e-9) / h);
-      const cap = nx * ny * nz;
-      if (!best || cap > best.cap) best = { a, b, nx, ny, nz, cap };
-    });
-    const byWeight = unitKg > 0 ? Math.floor(weightLeft / unitKg) : Infinity;
-    out.max = Math.min(best.cap, byWeight);
-    out.limit = best.cap === 0 ? (h > c.H || Math.min(l, w) > c.W || Math.max(l, w) > c.L ? "size" : "space") : byWeight < best.cap ? "weight" : "space";
+    const plan = planner(l, w), Lrem = c.L - DOOR_GAP - x, nz = fl(c.H / h);
+    const cap = plan.count(Lrem, c.W) * nz;
+    const byWeight = unitKg > 0 ? Math.floor(weightLeft / unitKg + EPS) : Infinity;
+    out.max = Math.min(cap, byWeight); out.nz = nz;
+    out.limit = cap === 0 ? (h > c.H + EPS || Math.min(l, w) > c.W + EPS || Math.min(l, w) > c.L - DOOR_GAP + EPS ? "size" : "space") : byWeight < cap ? "weight" : "space";
     const want = num(p.qty) ? Math.floor(num(p.qty)) : out.max;
     out.loaded = Math.min(want, out.max);
     out.left = Math.max(0, want - out.loaded);
-    Object.assign(out, { a: best.a, b: best.b, nx: best.nx, ny: best.ny, nz: best.nz });
-    const perWall = best.ny * best.nz;
-    out.walls = perWall ? Math.ceil(out.loaded / perWall) : 0;
-    out.kg = out.loaded * unitKg;
-    out.cbm = out.loaded * l * w * h;
-    x += out.walls * best.a; weightLeft -= out.kg; cbm += out.cbm;
+    if (out.loaded > 0) {
+      const X = out.loaded >= cap ? Lrem : shortest(plan, Lrem, c.W, l, w, Math.ceil(out.loaded / nz));
+      let need = out.loaded, used = 0;
+      plan.blocks(X, c.W).forEach((b) => {
+        if (need <= 0) return;
+        const per = b.ny * nz, n = Math.min(need, b.nx * per);
+        out.blocks.push({ ...b, n });
+        used = Math.max(used, b.x + Math.ceil(n / per) * b.a); need -= n;
+      });
+      out.turned = new Set(out.blocks.map((b) => b.a.toFixed(5))).size > 1;
+      out.kg = out.loaded * unitKg; out.cbm = out.loaded * l * w * h;
+      x += used; weightLeft -= out.kg; cbm += out.cbm;
+    }
     return out;
   });
   const kg = c.payload - weightLeft;
   return { c, rows, total: rows.reduce((s, r) => s + r.loaded, 0), cbm, kg, spacePct: Math.min(100, (cbm / (c.L * c.W * c.H)) * 100),
     weightPct: Math.min(100, (kg / c.payload) * 100), lengthUsed: x };
+}
+
+// A smaller container that still takes the whole order, or a bigger one when something is left out.
+const FAMILY = { box: ["20std", "40std", "40hc"], reefer: ["20rf", "40rf"], opentop: ["20ot", "40ot"], flat: ["20fr", "40fr"] };
+export function containerTip(state, result) {
+  const fam = FAMILY[result.c.kind];
+  if (!fam || !state.products.every((p) => num(p.qty)) || !result.rows.every((r) => r.ok)) return null;
+  const fits = (id) => fill({ ...state, container: id }).rows.every((r) => r.left === 0);
+  const at = fam.indexOf(result.c.id), allIn = result.rows.every((r) => r.left === 0);
+  if (allIn) { const id = fam.slice(0, at).find(fits); return id ? { id, kind: "smaller", label: containerById(id).label } : null; }
+  const id = fam.slice(at + 1).find(fits);
+  return id ? { id, kind: "bigger", label: containerById(id).label } : { kind: "many" };
 }
 
 function fillTank(c, p) {
