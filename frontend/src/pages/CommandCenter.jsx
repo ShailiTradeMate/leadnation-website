@@ -1,4 +1,5 @@
 import { ResponsiveSelect } from '@/components/ui/responsive-select';
+import { UNITS } from "@/lib/units";
 import { LaneCountrySelect } from '@/components/LaneCountrySelect';
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
@@ -55,12 +56,6 @@ const INCOTERM_INFO = {
   DPU: "Delivered at Place Unloaded — you deliver and unload at destination.",
   DDP: "Delivered Duty Paid — you cover everything incl. import duty at destination.",
 };
-const UNITS = [
-  ["unit", "Unit / Piece"], ["kg", "Kilogram (KG)"], ["mt", "Metric Ton (MT)"], ["ton", "Ton"],
-  ["lb", "Pound (LB)"], ["qtl", "Quintal (100 KG)"], ["ltr", "Litre"], ["cbm", "Cubic Meter (CBM)"],
-  ["dozen", "Dozen"], ["carton", "Carton / Box"], ["bag", "Bag / Sack"], ["pallet", "Pallet"],
-  ["fcl20", "Container 20ft (FCL)"], ["fcl40", "Container 40ft (FCL)"],
-];
 const COST_FIELDS = [
   ["exw", "Ex-Works (EXW)", "Base price of the goods at your factory gate, before any logistics. Everything else builds on top of this."],
   ["packing", "Packing & labelling", "Export-grade packing, cartons, pallets, marking & labelling required for international shipping."],

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ResponsiveSelect } from "@/components/ui/responsive-select";
 import { COUNTRY_OPTIONS } from "@/data/geo";
 import { api } from "@/lib/api";
+import { UNITS, unitLabel } from "@/lib/units";
 import { LaneCountrySelect } from "@/components/LaneCountrySelect";
 import { BrainNextSteps } from "@/components/BrainNextSteps";
 import { useWhatsApp } from "@/lib/whatsapp";
@@ -341,7 +342,6 @@ export function CommandCenterTool({ initial = {}, showIntro = true }) {
   const [qty, setQty] = useState(1);
   const [unit, setUnit] = useState("unit");
   const [txnCur, setTxnCur] = useState("USD");
-  const [globalCur, setGlobalCur] = useState("EUR");
   const [margin, setMargin] = useState("");
   const [costs, setCosts] = useState({ exw: "", packing: "", inland: "", thc: "", customsDocs: "", freight: "", insurance: "" });
   const [data, setData] = useState(null);
@@ -390,7 +390,7 @@ export function CommandCenterTool({ initial = {}, showIntro = true }) {
         hs, product: hs ? "" : q.trim(), exporter, importer,
         quantity: num(qty) || 1, unit,
         costs: { exw: num(costs.exw), packing: num(costs.packing), inland: num(costs.inland), thc: num(costs.thc), customsDocs: num(costs.customsDocs), freight: num(costs.freight), insurance: num(costs.insurance) },
-        marginPct: num(margin), transactionCurrency: txnCur, globalCurrency: globalCur,
+        marginPct: num(margin), transactionCurrency: txnCur,
       }, { timeout: 90000 });
       if (data.ok) {
         setData(data);
@@ -414,12 +414,12 @@ export function CommandCenterTool({ initial = {}, showIntro = true }) {
           <Lightning size={14} weight="duotone" /> Vametra AI Trade Command Center™
         </div>
         <h3 className="font-display font-extrabold text-2xl sm:text-3xl mt-2">Your entire deal, costed and analysed in one screen.</h3>
-        <p className="text-sm text-slate-400 mt-2 max-w-3xl">Build the full Ex-Works → FOB → CIF → landed-cost waterfall, compare what your buyer pays across markets, quote in your own currency <span className="text-cyan-300">and</span> any globally-traded currency, and let the Vametra AI Brain flag savings, risks and the best market — for any product across 56 tariff-reporting countries.</p>
+        <p className="text-sm text-slate-400 mt-2 max-w-3xl">Build the full Ex-Works → FOB → CIF → landed-cost waterfall, compare what your buyer pays across markets, quote in the currency you are dealing in, and let the Vametra AI Brain flag savings, risks and the best market — for any product across 56 tariff-reporting countries.</p>
         <Link to="/command-center" data-testid="cc-tab-open-workspace" className="btn-primary mt-4 inline-flex"><Lightning size={15} weight="bold" /> Open the full workspace (Trade Projects, Brain, PDF) <ArrowRight size={15} weight="bold" /></Link>
       </div>}
 
       {/* SETUP */}
-      <ToolCard title="1 · Define your trade lane" desc="Pick the product, the route, quantity and the two currencies you want to quote in.">
+      <ToolCard title="1 · Define your trade lane" desc="Pick the product, the route, quantity, unit and the currency you are dealing in.">
         <div className="grid lg:grid-cols-6 gap-3 items-end">
           <div className="lg:col-span-2 relative">
             <Field label="Product or HS code">
@@ -448,16 +448,13 @@ export function CommandCenterTool({ initial = {}, showIntro = true }) {
           <Field label="Quantity">
             <div className="flex gap-2">
               <input data-testid="cc-qty" type="number" className={inputCls} value={qty} onChange={(e) => setQty(e.target.value)} />
-              <input data-testid="cc-unit" className={`${inputCls} w-24`} value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="unit" />
+              <ResponsiveSelect data-testid="cc-unit" className={inputCls} value={unit} onChange={(e) => setUnit(e.target.value)}>{UNITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ResponsiveSelect>
             </div>
           </Field>
         </div>
-        <div className="grid sm:grid-cols-3 gap-3 mt-3">
-          <Field label="Your currency (transaction)">
+        <div className="grid sm:grid-cols-2 gap-3 mt-3">
+          <Field label="Currency you are dealing in">
             <ResponsiveSelect data-testid="cc-txn-currency" className={inputCls} value={txnCur} onChange={(e) => setTxnCur(e.target.value)}>{CUR.map((c) => <option key={c}>{c}</option>)}</ResponsiveSelect>
-          </Field>
-          <Field label="Quote also in (global currency)">
-            <ResponsiveSelect data-testid="cc-global-currency" className={inputCls} value={globalCur} onChange={(e) => setGlobalCur(e.target.value)}>{CUR.map((c) => <option key={c}>{c}</option>)}</ResponsiveSelect>
           </Field>
           <Field label="Your margin %">
             <input data-testid="cc-margin" type="number" className={inputCls} value={margin} onChange={(e) => setMargin(e.target.value)} placeholder="e.g. 15" />
@@ -466,11 +463,11 @@ export function CommandCenterTool({ initial = {}, showIntro = true }) {
       </ToolCard>
 
       {/* COST BUILD-UP */}
-      <ToolCard title="2 · Cost build-up — Ex-Works → FOB → CIF" desc="Enter your costs per unit (in your transaction currency). FOB and CIF update live as you type.">
+      <ToolCard title="2 · Cost build-up — Ex-Works → FOB → CIF" desc="Enter your costs per unit (in the currency you are dealing in). FOB and CIF update live as you type.">
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {COST_FIELDS.map(([k, label, note]) => (
             <div key={k}>
-              <Field label={`${label} (per ${unit})`}>
+              <Field label={`${label} (per ${unitLabel(unit)})`}>
                 <input data-testid={`cc-cost-${k}`} type="number" className={inputCls} value={costs[k]}
                   onChange={(e) => setCosts({ ...costs, [k]: e.target.value })} placeholder="0" />
               </Field>
@@ -480,11 +477,11 @@ export function CommandCenterTool({ initial = {}, showIntro = true }) {
         </div>
         <div className="grid sm:grid-cols-2 gap-3 mt-4">
           <div className="glass rounded-2xl px-5 py-4 flex items-center justify-between" data-testid="cc-fob-preview">
-            <div><div className="text-[10px] text-slate-400 uppercase tracking-wider">FOB / {unit}</div><div className="text-[10px] text-slate-500">Items 1–5 · price at origin port</div></div>
+            <div><div className="text-[10px] text-slate-400 uppercase tracking-wider">FOB / {unitLabel(unit)}</div><div className="text-[10px] text-slate-500">Items 1–5 · price at origin port</div></div>
             <div className="font-display font-extrabold text-2xl text-cyan-300">{fmtCur(fobUnit, tc)}</div>
           </div>
           <div className="glass rounded-2xl px-5 py-4 flex items-center justify-between" data-testid="cc-cif-preview">
-            <div><div className="text-[10px] text-slate-400 uppercase tracking-wider">CIF / {unit}</div><div className="text-[10px] text-slate-500">FOB + freight + insurance</div></div>
+            <div><div className="text-[10px] text-slate-400 uppercase tracking-wider">CIF / {unitLabel(unit)}</div><div className="text-[10px] text-slate-500">FOB + freight + insurance</div></div>
             <div className="font-display font-extrabold text-2xl text-gradient">{fmtCur(cifUnit, tc)}</div>
           </div>
         </div>
@@ -502,13 +499,13 @@ export function CommandCenterTool({ initial = {}, showIntro = true }) {
             <div className="flex items-center gap-2 text-sm flex-wrap mb-4">
               <Lightning size={18} weight="duotone" className="text-cyan-300" />
               <span className="font-display font-bold text-lg">Quote summary</span>
-              <span className="ml-auto font-mono-display text-xs text-cyan-300">HS {d.hsCode} · {d.exporter.name} → {d.importer.name} · {d.quantity} {d.unit}</span>
+              <span className="ml-auto font-mono-display text-xs text-cyan-300">HS {d.hsCode} · {d.exporter.name} → {d.importer.name} · {d.quantity} {unitLabel(d.unit)}</span>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="cc-kpis">
-              <KpiCard label="FOB value" main={fmtCur(d.fob.total, tc)} sub1={fmtCur(d.currency.converted.fob.global, d.currency.global)} sub2={d.currency.converted.fob.exporterLocal} subCur={d.currency.exporterLocal} accent="text-cyan-300" />
-              <KpiCard label="CIF value" main={fmtCur(d.cif.total, tc)} sub1={fmtCur(d.currency.converted.cif.global, d.currency.global)} sub2={d.currency.converted.cif.exporterLocal} subCur={d.currency.exporterLocal} accent="text-gradient" />
-              <KpiCard label={`Landed in ${d.importer.name}`} main={fmtCur(d.destination.landed, tc)} sub1={fmtCur(d.currency.converted.landed.global, d.currency.global)} sub2={d.currency.converted.landed.exporterLocal} subCur={d.currency.exporterLocal} accent="text-emerald-300" />
-              <KpiCard label={`Your selling price (${d.pricing.marginPct}% margin)`} main={fmtCur(d.pricing.selling, tc)} sub1={fmtCur(d.currency.converted.selling.global, d.currency.global)} sub2={d.pricing.profit} subCur={tc} subLabel="profit" accent="text-violet-300" />
+              <KpiCard label="FOB value" main={fmtCur(d.fob.total, tc)} sub2={d.currency.converted.fob.exporterLocal} subCur={d.currency.exporterLocal} accent="text-cyan-300" />
+              <KpiCard label="CIF value" main={fmtCur(d.cif.total, tc)} sub2={d.currency.converted.cif.exporterLocal} subCur={d.currency.exporterLocal} accent="text-gradient" />
+              <KpiCard label={`Landed in ${d.importer.name}`} main={fmtCur(d.destination.landed, tc)} sub2={d.currency.converted.landed.exporterLocal} subCur={d.currency.exporterLocal} accent="text-emerald-300" />
+              <KpiCard label={`Your selling price (${d.pricing.marginPct}% margin)`} main={fmtCur(d.pricing.selling, tc)} sub2={d.pricing.profit} subCur={tc} subLabel="profit" accent="text-violet-300" />
             </div>
             <div className="flex flex-wrap gap-2 mt-4 no-print">
               <button data-testid="cc-print-btn" onClick={() => window.print()} className="btn-ghost"><Printer size={15} weight="bold" /> Print / Save quote (PDF)</button>
@@ -537,7 +534,7 @@ export function CommandCenterTool({ initial = {}, showIntro = true }) {
                 {d.waterfall.map((w, i) => (
                   <div key={i} className={`flex items-center justify-between py-1.5 text-sm ${w.milestone ? "border-y border-cyan-400/20 my-1 font-semibold" : "border-b border-white/5"}`}>
                     <span className={w.milestone ? "text-cyan-300" : "text-slate-300"}>{w.stage}</span>
-                    <span className="text-right"><span className={w.milestone ? "text-cyan-300" : "text-slate-200"}>{fmtCur(w.total, tc)}</span> <span className="text-[10px] text-slate-500">({fmtCur(w.perUnit, tc)}/{d.unit})</span></span>
+                    <span className="text-right"><span className={w.milestone ? "text-cyan-300" : "text-slate-200"}>{fmtCur(w.total, tc)}</span> <span className="text-[10px] text-slate-500">({fmtCur(w.perUnit, tc)}/{unitLabel(d.unit)})</span></span>
                   </div>
                 ))}
               </div>
@@ -586,7 +583,6 @@ export function CommandCenterTool({ initial = {}, showIntro = true }) {
             <Panel title="Multi-currency quote" icon={Coins}>
               <div className="text-sm space-y-2" data-testid="cc-currency">
                 <Row label="Transaction currency" value={d.currency.transaction} />
-                <Row label="Global quote currency" value={`${d.currency.global}${d.currency.rates[d.currency.global] ? ` · 1 ${tc} = ${d.currency.rates[d.currency.global]} ${d.currency.global}` : ""}`} />
                 <Row label={`Exporter local (${d.exporter.name})`} value={d.currency.exporterLocal} />
                 <div className="text-[11px] text-slate-500 pt-1">{d.currency.source}</div>
               </div>

@@ -44,7 +44,7 @@ DETAIL_KEYS = ["buyerContact", "buyerCompany", "buyerAddress", "buyerCity", "buy
 ITEM_KEYS = ["description", "hs", "qty", "unit", "unitPrice", "packages", "marks", "netWeight", "grossWeight"]
 MAX_ITEMS = 25
 UNIT_LABEL = {"unit": "PCS", "kg": "KG", "mt": "MT", "ton": "TON", "lb": "LB", "qtl": "QTL", "ltr": "LTR",
-              "cbm": "CBM", "dozen": "DOZ", "carton": "CTN", "bag": "BAG", "pallet": "PLT",
+              "cbm": "CBM", "dozen": "DOZ", "carton": "CTN", "box": "BOX", "bag": "BAG", "pallet": "PLT",
               "fcl20": "x 20' FCL", "fcl40": "x 40' FCL"}
 ORIGIN_TERMS = ("EXW", "FCA", "FAS", "FOB")
 
@@ -145,7 +145,7 @@ def _details(p):
     }
     qty, unit = _f(p.get("quantity")), p.get("unit") or "unit"
     if qty > 0:
-        kinds = {"bag": "bags", "carton": "cartons", "pallet": "pallets", "fcl20": "x 20' FCL", "fcl40": "x 40' FCL"}
+        kinds = {"bag": "bags", "carton": "cartons", "box": "boxes", "pallet": "pallets", "fcl20": "x 20' FCL", "fcl40": "x 40' FCL"}
         weights = {"kg": "KG", "mt": "MT", "ton": "TON", "lb": "LB", "qtl": "QTL"}
         if unit in kinds:
             defaults["packages"] = f"{_qty(qty)} {kinds[unit]}"

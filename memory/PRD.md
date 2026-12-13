@@ -360,3 +360,7 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 
 ## 2026-12-04 — Sub-admins can search/open any customer
 - Removed allocation scope from `/admin/users` list (subadmin.py) and `_resolve` (admin_ops.py). Role permissions unchanged: grants/edits/reviews still go to main-admin approval; revoke and delete remain main-admin only. Service-request scope untouched.
+
+## 2026-12-14 — Units + single currency on Landed Cost Calculator
+- Shared `frontend/src/lib/units.js` (UNITS, unitLabel) used by Command Center and the landed-cost tool (CustomsEngineTools.jsx). "Carton / Box" split into `carton` and new `box` (backend UNIT_LABEL BOX, packages default "boxes").
+- Landed-cost tool: unit is now the same dropdown; global currency field and its sub-lines removed; label "Currency you are dealing in".
