@@ -47,7 +47,7 @@ def _static_routes():
         ("/tools/export-incentive-finder", "weekly", "0.9"),
         ("/tools/product-research", "weekly", "0.9"),
         ("/tools/find-buyers", "weekly", "1.0"),
-        ("/tools/export-readiness", "weekly", "0.9"),
+        ("/tools/fill-my-container", "weekly", "0.9"),
         ("/ai-assistant", "weekly", "0.95"),
         ("/brain", "weekly", "0.95"),
         ("/intelligence", "daily", "0.9"),

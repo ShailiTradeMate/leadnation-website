@@ -74,7 +74,7 @@ async def global_search(q: str = Query(min_length=1)):
         ("HSN Finder", "/tools/hsn-finder"), ("Duty Calculator", "/tools/duty-calculator"),
         ("Landed Cost Calculator", "/tools/landed-cost-calculator"), ("Export Incentive Finder", "/tools/export-incentive-finder"),
         ("Product Research", "/tools/product-research"), ("Find Buyers", "/tools/find-buyers"),
-        ("Export Readiness", "/tools/export-readiness"), ("AI Trade Copilot", "/ai-assistant"),
+        ("Fill My Container", "/tools/fill-my-container"), ("AI Trade Copilot", "/ai-assistant"),
     ]
     for label, to in tools:
         if ql in label.lower():

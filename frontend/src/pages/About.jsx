@@ -25,7 +25,7 @@ const FAQ = [
   },
   {
     q: "Is Vametra AI free to use?",
-    a: "The trade tools — HS code finder, customs duty calculator, landed cost calculator, export incentive finder, product research, buyer discovery and the export readiness score — are free and need no signup. An account is required to save work as a Trade Project in the Command Center and for premium buyer intelligence.",
+    a: "The trade tools — HS code finder, customs duty calculator, landed cost calculator, export incentive finder, product research, buyer discovery and the container loading planner — are free and need no signup. An account is required to save work as a Trade Project in the Command Center and for premium buyer intelligence.",
   },
   {
     q: "Does Vametra AI have a mobile app?",

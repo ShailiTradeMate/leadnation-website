@@ -41,7 +41,7 @@ export default function LandedCostCalculator() {
   return (
     <>
       <SEO title="Landed Cost Calculator: FOB to Landed Price | Vametra AI"
-        description="Free landed cost calculator: Ex-Works → FOB → CIF → landed at destination with live WITS duty, VAT/GST and FX for 56 countries. Compare buyer landed cost across markets, quote in two currencies."
+        description="Free landed cost calculator: Ex-Works → FOB → CIF → landed at destination with live WITS duty, VAT/GST and FX for 56 countries. Compare buyer landed cost across markets."
         path="/tools/landed-cost-calculator"
         keywords="landed cost calculator, FOB CIF calculator, export costing, import cost calculator, DDP price calculator, buyer landed cost comparison"
         breadcrumbs={[{ name: "Home", path: "/" }, { name: "Tools", path: "/tools" }, { name: "Landed Cost Calculator", path: "/tools/landed-cost-calculator" }]}

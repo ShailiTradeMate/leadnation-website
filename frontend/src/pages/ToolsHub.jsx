@@ -7,13 +7,13 @@ import { AnswerFirst } from "@/components/AnswerFirst";
 import { AnswerBlock, PageFaq } from "@/components/PageFaq";
 import {
   Calculator, Coins, Sparkle, MagnifyingGlass, Users,
-  ChartLine, ClipboardText, Robot, ArrowRight,
+  ChartLine, Package, Robot, ArrowRight,
 } from "@phosphor-icons/react";
 
 const FAQ = [
   {
     q: "Are these tools really free?",
-    a: "Yes, and without a signup wall. The HSN Finder, Duty Calculator, Landed Cost Calculator, Export Incentive Finder, Product Research, Buyer Discovery and Export Readiness Score all run on the open site. Saving work as a Trade Project in the Command Center is the part that needs an account.",
+    a: "Yes, and without a signup wall. The HSN Finder, Duty Calculator, Landed Cost Calculator, Export Incentive Finder, Product Research, Buyer Discovery and Fill My Container all run on the open site. Saving work as a Trade Project in the Command Center is the part that needs an account.",
   },
   {
     q: "Where does the data behind the tools come from?",
@@ -44,7 +44,7 @@ const TOOLS = [
   { to: "/tools/export-incentive-finder", label: "Export Incentive Finder", Icon: Sparkle, desc: "Official export-support schemes in 50+ exporting countries, plus the duty your buyer pays.", data: "Official authorities · DGFT Appendix 4R · WITS" },
   { to: "/tools/product-research", label: "Product Research", Icon: ChartLine, desc: "Who imports your product: world trade value, top importers/exporters and 5-year trend.", data: "OEC World / CEPII BACI" },
   { to: "/tools/find-buyers", label: "Buyer Discovery", Icon: Users, desc: "27,000+ verified importer records by HS code and market, with trust scores.", data: "Vametra Buyer Intelligence" },
-  { to: "/tools/export-readiness", label: "Export Readiness Score", Icon: ClipboardText, desc: "Score your export readiness 0–100 and get a personalised roadmap from the Brain.", data: "Vametra AI Brain" },
+  { to: "/tools/fill-my-container", label: "Fill My Container", Icon: Package, desc: "Type your package size and watch a 20ft, 40ft, reefer or tank container fill up in 3D. See how many fit.", data: "Container loading planner" },
   { to: "/brain", label: "Vametra AI Brain", Icon: Robot, desc: "Ask anything — HSN, FTAs, certifications, markets — grounded in the same live engines.", data: "AI Brain" },
 ];
 
@@ -53,9 +53,9 @@ export default function ToolsHub() {
     <>
       <SEO
         title="Free Export Import Tools: HS, Duty, Landed Cost | Vametra AI"
-        description="Eight free export import tools: HS code finder, custom duty calculator, landed cost calculator, export incentive finder, product research, buyer discovery, readiness score and AI copilot. Real WITS and OEC data, no signup."
+        description="Eight free export import tools: HS code finder, custom duty calculator, landed cost calculator, export incentive finder, product research, buyer discovery, container loading and AI copilot. Real WITS and OEC data, no signup."
         path="/tools"
-        keywords="free trade tools, HSN finder, customs duty calculator, landed cost calculator, export incentive finder, buyer discovery, export readiness, AI trade assistant"
+        keywords="free trade tools, HSN finder, customs duty calculator, landed cost calculator, export incentive finder, buyer discovery, container loading calculator, AI trade assistant"
         breadcrumbs={[{ name: "Home", path: "/" }, { name: "Tools", path: "/tools" }]}
         faqs={FAQ}
       />
@@ -63,7 +63,7 @@ export default function ToolsHub() {
         testIdPrefix="tools"
         label="Trade Tools Hub · 100% Free"
         title="Free export import tools for every shipment decision."
-        sub="HSN, duties, landed cost, demand, buyers, incentives, readiness — every result comes from the live Customs & Compliance Engine and Buyer Intelligence, and the Vametra AI Brain tells you the next step. Free, no signup."
+        sub="HSN, duties, landed cost, demand, buyers, incentives, container loading — every result comes from the live Customs & Compliance Engine and Buyer Intelligence, and the Vametra AI Brain tells you the next step. Free, no signup."
       />
 
       <section className="max-w-7xl mx-auto px-6 sm:px-10">
@@ -120,8 +120,8 @@ export default function ToolsHub() {
           The working order is: classify in the HSN Finder, price the tariff in the Duty Calculator,
           test demand in Product Research, build the waterfall in the Landed Cost Calculator, claim
           what your own country offers in the Export Incentive Finder, and only then open Buyer
-          Discovery. The Export Readiness Score is worth running first if this is your first
-          shipment, because it surfaces the registrations and certifications that take weeks.
+          Discovery. Once an order is close, Fill My Container shows how many packages fit in the
+          container you plan to book, before you commit to freight.
         </p>
         <p>
           Every figure is sourced and dated on screen. Tariffs trace to World Bank WITS /

@@ -364,3 +364,12 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 ## 2026-12-14 — Units + single currency on Landed Cost Calculator
 - Shared `frontend/src/lib/units.js` (UNITS, unitLabel) used by Command Center and the landed-cost tool (CustomsEngineTools.jsx). "Carton / Box" split into `carton` and new `box` (backend UNIT_LABEL BOX, packages default "boxes").
 - Landed-cost tool: unit is now the same dropdown; global currency field and its sub-lines removed; label "Currency you are dealing in".
+
+## 2026-12-14 — Fill My Container (new tool) + Export Readiness removed
+- Export Readiness Score removed everywhere user-facing (page deleted, /tools/export-readiness redirects to /tools, links/SEO/sitemap/llms.txt swapped). Backend readiness API left in place, unused.
+- New tool `/tools/fill-my-container` and Command Center module/step `container` (optional step 4 of 5, between buyers and documents).
+  - `lib/containerFill.js`: container specs (20/40 std, 40HC, reefers, open top, flat rack, 20ft tank), pack types, `fill()` (upright wall-by-wall loading, space + payload limits, up to 5 products, tank by litres), `buildLoad()`.
+  - `components/container/ContainerScene.jsx` (raw three.js, lazy-loaded: ship, sea, container, instanced cargo drop-in animation, tank liquid level), `components/container/FillMyContainer.jsx` (UI).
+  - Container locked once a 2nd product exists; blank quantity = fill to max; autosave (localStorage on tool page, `project.containerLoad` in Command Center).
+  - Tool CTA → /command-center, plan attached to the open/new project (PENDING_KEY). Documents default packages / dimensions / gross weight / volume and extra product lines from `containerLoad` (trade_docs._details).
+- Not tested: mobile layout, the motion itself (only end frames screenshotted), real paid packing-list download with the plan.

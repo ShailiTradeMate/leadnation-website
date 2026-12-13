@@ -235,7 +235,7 @@ export default function ServiceDetail() {
         ]}
         source="Vametra AI Services; DGFT / GST / MCA requirements as published"
         links={[
-          { to: "/tools/export-readiness", label: "Export readiness assessment" },
+          { to: "/tools/fill-my-container", label: "Fill My Container" },
           { to: "/tools/export-incentive-finder", label: "Export incentive calculator" },
           { to: "/tools/duty-calculator", label: "Custom duty calculator" },
           { to: "/countries/india", label: "India trade profile" },

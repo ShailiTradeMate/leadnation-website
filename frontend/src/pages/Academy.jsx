@@ -113,7 +113,7 @@ export default function Academy() {
           links={[
             { to: "/academy/export-process-101", label: "Export process 101" },
             { to: "/academy/incoterms-2020", label: "Incoterms 2020" },
-            { to: "/tools/export-readiness", label: "Export readiness assessment" },
+            { to: "/tools/fill-my-container", label: "Fill My Container" },
             { to: "/tools/hsn-finder", label: "HS code finder" },
             { to: "/corridors/india-to-uae", label: "India → UAE corridor" },
           ]} />

@@ -31,7 +31,7 @@ const LandedCostCalculator = lazy(() => import("@/pages/tools/LandedCostCalculat
 const ExportIncentiveFinder = lazy(() => import("@/pages/tools/ExportIncentiveFinder"));
 const ProductResearch = lazy(() => import("@/pages/tools/ProductResearch"));
 const FindBuyers = lazy(() => import("@/pages/tools/FindBuyers"));
-const ExportReadiness = lazy(() => import("@/pages/tools/ExportReadiness"));
+const FillMyContainerPage = lazy(() => import("@/pages/tools/FillMyContainer"));
 
 const BrainPage = lazy(() => import("@/pages/Brain"));
 const AiAssistant = lazy(() => import("@/pages/AiAssistant"));
@@ -129,7 +129,8 @@ function App() {
                   <Route path="/tools/export-incentive-finder" element={<ExportIncentiveFinder />} />
                   <Route path="/tools/product-research" element={<ProductResearch />} />
                   <Route path="/tools/find-buyers" element={<FindBuyers />} />
-                  <Route path="/tools/export-readiness" element={<ExportReadiness />} />
+                  <Route path="/tools/fill-my-container" element={<FillMyContainerPage />} />
+                  <Route path="/tools/export-readiness" element={<Navigate to="/tools" replace />} />
 
                   {/* AI */}
                   <Route path="/brain" element={<BrainPage />} />

@@ -176,20 +176,20 @@ TOOL_ANSWERS = {
              "being ingested and is explicitly labelled as expanding where records are not yet available."),
         ],
     },
-    "/tools/export-readiness": {
-        "title": "Export readiness check — are you ready to ship to this market?",
-        "description": "Check the registrations, documents and certifications you need before exporting a "
-                       "product to a specific destination.",
-        "answer": "Export readiness has three layers: your own registrations (business, tax and export "
-                  "registration in your country), the shipping documents for the lane (invoice, packing "
-                  "list, bill of lading or airway bill, certificate of origin) and the destination's product "
-                  "requirements (sanitary/phytosanitary, labelling, conformity marks). Vametra AI checks each "
-                  "layer for your product and destination, and the Brain turns gaps into next actions.",
+    "/tools/fill-my-container": {
+        "title": "Fill My Container — container loading calculator for 20ft, 40ft, reefer and tank",
+        "description": "Enter the size of one carton, box, bag, pallet or drum and see how many fit in a 20ft, "
+                       "40ft, high cube, reefer, open top, flat rack or tank container.",
+        "answer": "How much fits in a container depends on the package size and the container's inside "
+                  "dimensions and weight limit. A 20ft standard container is about 5.9 m x 2.35 m x 2.39 m inside "
+                  "(roughly 33 cubic metres); a 40ft is about 12.03 m long (roughly 67 cubic metres). Vametra AI "
+                  "loads your packages upright from the back wall to the doors, stops at the space or weight "
+                  "limit, and supports up to five products in one container.",
         "sections": [],
         "faqs": [
-            ("Does the checklist change by destination?",
-             "Yes. Product requirements and certifications are set by the importing country, so the "
-             "checklist is generated for your specific lane."),
+            ("Can I plan more than one product in the same container?",
+             "Yes, up to five products, each loaded behind the previous one. The plan can be carried into "
+             "the Trade Command Center for costing and the packing list."),
         ],
     },
     "/tools/product-research": {
@@ -540,7 +540,7 @@ def _about_doc():
           "interchangeably as Vametra, Vametra AI and vametra.com.", "",
           "### Is Vametra AI free to use?", "",
           "The trade tools — HS code finder, customs duty calculator, landed cost calculator, export incentive "
-          "finder, product research, buyer discovery and the export readiness score — are free and need no "
+          "finder, product research, buyer discovery and the container loading planner — are free and need no "
           "signup. An account is required to save work as a Trade Project and for premium buyer intelligence.", "",
           "### Does Vametra AI have a mobile app?", "",
           "Not yet. Vametra AI is a web platform that runs in any modern mobile or desktop browser with nothing "

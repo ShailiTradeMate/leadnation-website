@@ -125,7 +125,7 @@ export default function AcademyDetail() {
           { to: "/academy", label: "All courses" },
           { to: "/tools/hsn-finder", label: "HS code finder" },
           { to: "/tools/duty-calculator", label: "Custom duty calculator" },
-          { to: "/tools/export-readiness", label: "Export readiness assessment" },
+          { to: "/tools/fill-my-container", label: "Fill My Container" },
           { to: "/corridors/india-to-uae", label: "India → UAE corridor" },
         ]} />
       <section className="max-w-7xl mx-auto px-6 sm:px-10 pt-12 pb-12"><DownloadCTA /></section>

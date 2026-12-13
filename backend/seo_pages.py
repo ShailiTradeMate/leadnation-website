@@ -413,7 +413,7 @@ async def warm_page_cache(limit: int = 1000, force: bool = False):
 PRERENDER_PATHS = [
     "/", "/about", "/contact", "/pricing", "/tools", "/tools/duty-calculator", "/tools/hsn-finder",
     "/tools/landed-cost-calculator", "/tools/export-incentive-finder", "/tools/find-buyers",
-    "/tools/export-readiness", "/tools/product-research", "/export", "/buyers", "/countries",
+    "/tools/fill-my-container", "/tools/product-research", "/export", "/buyers", "/countries",
     "/corridors", "/customs-compliance", "/industries", "/academy", "/services", "/blog",
 ] + [f"/export/{p}" for p in PRODUCTS] + [f"/regions/{r}" for r in REGIONS] + [
     f"/countries/{c}" for c in ("india", "uae", "usa", "australia", "armenia")] + [

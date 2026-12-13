@@ -153,13 +153,26 @@ def _details(p):
             defaults["netWeight"] = f"{_qty(qty)} {weights[unit]}"
         if unit == "cbm":
             defaults["volumeCbm"] = _qty(qty)
+    load = p.get("containerLoad") if isinstance(p.get("containerLoad"), dict) else {}
+    loaded = [x for x in (load.get("products") or []) if isinstance(x, dict)][:MAX_ITEMS]
+    if loaded:
+        first = loaded[0]
+        defaults.update({k: v for k, v in {
+            "packages": str(first.get("packages") or ""), "dimensions": str(first.get("dims") or ""),
+            "grossWeight": f"{_qty(_f(first.get('weightKg')))} KG" if _f(first.get("weightKg")) > 0 else "",
+            "volumeCbm": _qty(_f(load.get("totalCbm"))) if _f(load.get("totalCbm")) > 0 else "",
+        }.items() if v})
     d = {k: "" for k in DETAIL_KEYS}
     d.update(defaults)
     for k in DETAIL_KEYS:
         v = saved.get(k)
         if v not in (None, ""):
             d[k] = v
-    d["items"] = _clean_items(saved.get("items"))
+    d["items"] = _clean_items(saved["items"] if "items" in saved else [
+        {"description": x.get("name") or f"Product {i + 2}", "qty": x.get("qty"), "unit": x.get("unit"),
+         "packages": x.get("packages"),
+         "grossWeight": f"{_qty(_f(x.get('weightKg')))} KG" if _f(x.get("weightKg")) > 0 else ""}
+        for i, x in enumerate(loaded[1:])])
     return d
 
 

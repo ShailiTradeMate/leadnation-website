@@ -210,7 +210,7 @@ class ProjectUpdate(BaseModel):
 
 ALLOWED = {"title", "product", "hs", "exporter", "importer", "incoterm", "quantity", "unit",
            "destinationPort", "loadingPort", "transactionCurrency", "globalCurrency", "marginPct", "buyer", "supplier",
-           "paymentMethod", "shipmentMode", "containerType", "costs", "assumptions",
+           "paymentMethod", "shipmentMode", "containerType", "containerLoad", "costs", "assumptions",
            "notes", "stage", "lastQuote", "documents", "status", "isTemplate"}
 
 

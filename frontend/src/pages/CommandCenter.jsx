@@ -1,5 +1,7 @@
 import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { UNITS } from "@/lib/units";
+import { FillMyContainer } from "@/components/container/FillMyContainer";
+import { buildLoad, loadSaved, PENDING_KEY } from "@/lib/containerFill";
 import { LaneCountrySelect } from '@/components/LaneCountrySelect';
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
@@ -17,8 +19,9 @@ import {
   Lightning, Gauge, Stack, ChartBar, ShieldCheck, FileText, Truck, Warning,
   UsersThree, Brain, Gear, Plus, PushPin, Copy, Trash, ArrowRight,
   CircleNotch, Question, CheckCircle, Clock, Printer, CaretDown, Command, X,
-  PaperPlaneTilt, MagnifyingGlass, FloppyDisk, Sparkle, Info, List, MagicWand, Anchor, User, CrownSimple, EnvelopeSimple, Star, Check, Graph, Trophy, Scales, Archive,
+  PaperPlaneTilt, MagnifyingGlass, FloppyDisk, Sparkle, Info, List, MagicWand, Anchor, User, CrownSimple, EnvelopeSimple, Star, Check, Graph, Trophy, Scales, Archive, Package,
 } from "@phosphor-icons/react";
+import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip, ResponsiveContainer, Cell } from "recharts";
 
 const WORKFLOW = ["Created", "Research", "Costing", "Compliance", "Documentation", "Quotation", "Negotiation", "Shipment", "Completed"];
@@ -38,7 +41,7 @@ const MODULES = [
   ["market", "Market Research", ChartBar], ["compliance", "Compliance", ShieldCheck],
   ["simulation", "Simulation", Graph],
   ["documents", "Documents", FileText], ["routes", "Routes", Truck],
-  ["risk", "Risk", Warning], ["buyers", "Verified Buyers", UsersThree],
+  ["risk", "Risk", Warning], ["buyers", "Verified Buyers", UsersThree], ["container", "Fill My Container", Package],
   ["reports", "Reports", FileText], ["brain", "Brain", Brain], ["settings", "Settings", Gear],
 ];
 const CUR = ["USD", "EUR", "GBP", "INR", "AED", "CNY", "JPY", "AUD", "SGD", "SAR", "CAD", "CHF"];
@@ -177,8 +180,17 @@ export default function CommandCenter() {
     const n = [...v, k]; if (guideStore) localStorage.setItem(guideStore, JSON.stringify(n)); return n;
   }), [guideStore]);
   useEffect(() => { try { setVisited(guideStore ? JSON.parse(localStorage.getItem(guideStore) || "[]") : []); } catch (_) { setVisited([]); } }, [guideStore]);
-  useEffect(() => { if (cur?.lastQuote && (module === "market" || module === "buyers")) markDone(module); }, [module, cur?.lastQuote, markDone]); // eslint-disable-line
+  useEffect(() => { if (cur?.lastQuote && (module === "market" || module === "buyers" || module === "container")) markDone(module); }, [module, cur?.lastQuote, markDone]); // eslint-disable-line
   const [docGroup, setDocGroup] = useState("");
+  useEffect(() => {
+    if (!cur?.id || localStorage.getItem(PENDING_KEY) !== "1") return;
+    localStorage.removeItem(PENDING_KEY);
+    const s = loadSaved();
+    if (!s) return;
+    P.update({ containerLoad: buildLoad(s) }, "Container plan added from Fill My Container");
+    toast.success("Your container plan is added to this project");
+    setModule("costing");
+  }, [cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const guideStep = nextGuideStep(!!cur?.lastQuote, visited);
 
   useEffect(() => { trackEvent(EVENTS.COMMAND_CENTER_OPENED); }, []);
@@ -224,6 +236,7 @@ export default function CommandCenter() {
               {module === "routes" && <Routes cur={cur} />}
               {module === "risk" && <Risk cur={cur} />}
               {module === "buyers" && <Buyers P={P} cur={cur} setModule={setModule} />}
+              {module === "container" && <ContainerStep key={cur.id} P={P} cur={cur} setModule={setModule} />}
               {module === "reports" && <Reports P={P} cur={cur} compliance={compliance} docGroup={docGroup} onDownloaded={() => markDone("reports")} goCosting={() => { setModule("costing"); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
               {module === "brain" && <BrainModule cur={cur} P={P} />}
               {module === "settings" && <Settings P={P} cur={cur} />}
@@ -647,7 +660,18 @@ function Buyers({ P, cur, setModule }) {
   return (
     <>
       <CommandBuyers hs={cur.hs || cur.lastQuote?.hsCode || ""} product={cur.product} country={cur.summary?.destination || cur.lastQuote?.importer?.name || ""} P={P} cur={cur} />
-      <div className="flex justify-end"><NextBtn testid="cc-buyers-next-docs" onClick={() => setModule("reports")}>Next: Create documents</NextBtn></div>
+      <div className="flex justify-end"><NextBtn testid="cc-buyers-next-container" onClick={() => setModule("container")}>Next: Fill your container</NextBtn></div>
+    </>
+  );
+}
+
+function ContainerStep({ P, cur, setModule }) {
+  return (
+    <>
+      <FillMyContainer initial={cur.containerLoad?.state} productHint={cur.product || ""}
+        onChange={(s) => P.update({ containerLoad: buildLoad(s) })}
+        doneLabel="Next: Create documents" onDone={(s) => { P.update({ containerLoad: buildLoad(s) }, "Container plan saved"); setModule("reports"); }} />
+      <div className="flex justify-end"><button type="button" data-testid="cc-container-skip" onClick={() => setModule("reports")} className="text-xs text-slate-400 hover:text-cyan-200 transition-colors">Skip this step</button></div>
     </>
   );
 }
