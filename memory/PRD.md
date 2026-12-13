@@ -379,3 +379,7 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - `containerTip()`: smaller same-family container that still takes the whole typed order / bigger one when something is left out / "needs a second container". No freight rates exist in the app — "usually costs less" is by size only.
 - Mobile: scene first, form, then stats; scene drag disabled on touch (page scroll), wheel zoom off.
 - Checks (run by copying the lib to .mjs): /app/tests/container_fill_check.mjs (3000 random loads: no overlap / in bounds / payload; published pallet figures) and container_fill_exact_check.mjs (independent exact solver, 96/96 identical on small cases; larger cases timed out in the exact solver).
+
+## 2026-12-14 — Freight quotes + project auto-fill in Fill My Container
+- Optional freight quote inputs per container size (state.rates); `freightTip()` compares total cost for a typed order (multi-container via `containersNeeded`) or cost per package when filling to max. Falls back to size tip when no quotes.
+- Command Center step: "Taken from your project" strip (product, HS, route, quantity, Incoterm, ports); first product prefilled via `stateFromProject()` (name, pack type + quantity when the project unit is carton/box/bag/pallet, 40ft when unit is fcl40); project currency shown on quotes. Tools page stays manual.

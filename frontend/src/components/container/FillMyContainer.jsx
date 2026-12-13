@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ResponsiveSelect } from "@/components/ui/responsive-select";
 import { ArrowRight, CheckCircle, LockKey, Plus, Trash, WarningCircle, HandGrabbing, Lightbulb, ShieldCheck } from "@phosphor-icons/react";
-import { CONTAINERS, PACKS, MEASURES, COLORS, MAX_PRODUCTS, packById, convert, fill, containerTip, newProduct, newState } from "@/lib/containerFill";
+import { CONTAINERS, PACKS, MEASURES, COLORS, MAX_PRODUCTS, packById, convert, fill, containerTip, freightTip, containerById, FAMILY, newProduct, newState } from "@/lib/containerFill";
 
 const ContainerScene = lazy(() => import("@/components/container/ContainerScene"));
 const inputCls = "w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 outline-none text-white text-sm focus:border-cyan-400/50 transition-colors";
@@ -26,7 +26,9 @@ function note(row, c, pack, isTank) {
   return ["ok", `${n0(row.loaded)} ${what} loaded. Up to ${n0(row.max)} fit${row.limit === "weight" ? ` (limited by the ${n0(c.payload)} kg weight limit)` : ""}.${row.turned ? " Some are turned sideways to fit more." : ""}`];
 }
 
-export function FillMyContainer({ initial, productHint = "", onChange, doneLabel, onDone }) {
+const money = (v, cur) => `${cur ? `${cur} ` : ""}${(+v.toFixed(v < 100 ? 2 : 0)).toLocaleString("en-US")}`;
+
+export function FillMyContainer({ initial, productHint = "", currency = "", onChange, doneLabel, onDone }) {
   const [s, setS] = useState(() => initial || newState(productHint));
   const [sceneResult, setSceneResult] = useState(null);
   const first = useRef(true), [saved, setSaved] = useState(false);
@@ -50,8 +52,9 @@ export function FillMyContainer({ initial, productHint = "", onChange, doneLabel
   const remove = (i) => setS((v) => ({ ...v, active: Math.max(0, i - 1), products: v.products.filter((_, n) => n !== i) }));
   const canAdd = !isTank && s.products.length < MAX_PRODUCTS && result.rows.every((r) => r.loaded > 0);
   const [tone, msg] = note(row, c, pack, isTank);
-  const [tip, setTip] = useState(null);
-  useEffect(() => { const t = setTimeout(() => setTip(containerTip(s, result)), 400); return () => clearTimeout(t); }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [tip, setTip] = useState(null), [cost, setCost] = useState(null);
+  const family = FAMILY[c.kind] || [];
+  useEffect(() => { const t = setTimeout(() => { const f = freightTip(s, result); setCost(f); setTip(f ? null : containerTip(s, result)); }, 400); return () => clearTimeout(t); }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
   const dimFields = pack.shape === "drum" ? [["l", "Diameter"], ["h", "Height"]] : [["l", "Length"], ["w", "Width"], ["h", "Height"]];
 
   return (
@@ -71,6 +74,21 @@ export function FillMyContainer({ initial, productHint = "", onChange, doneLabel
                 : `Inside: ${c.L} × ${c.W} × ${c.H} m · carries up to ${n0(c.payload)} kg`}
           </p>
         </div>
+
+        {family.length > 1 && (
+          <div data-testid="fmc-rates">
+            <div className="text-[11px] text-slate-400">Got freight quotes? Type them and we find the cheapest container. Optional.</div>
+            <div className="grid gap-2 mt-1.5" style={{ gridTemplateColumns: `repeat(${family.length}, minmax(0, 1fr))` }}>
+              {family.map((id) => (
+                <label key={id} className="block">
+                  <span className="text-[10px] text-slate-500">{containerById(id).label.replace(" (refrigerated)", "")}{currency ? ` · ${currency}` : ""}</span>
+                  <input data-testid={`fmc-rate-${id}`} type="number" min="0" inputMode="decimal" className={`${inputCls} mt-0.5`} placeholder="e.g. 1200" value={s.rates?.[id] || ""}
+                    onChange={(e) => setS((v) => ({ ...v, rates: { ...(v.rates || {}), [id]: e.target.value } }))} />
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div>
           <div className="text-[11px] font-mono-display uppercase tracking-widest text-cyan-300">2 · Tell us about your product</div>
@@ -156,6 +174,20 @@ export function FillMyContainer({ initial, productHint = "", onChange, doneLabel
                 </li>
               ))}
             </ul>
+          )}
+          {cost && (
+            <div className="mt-4 rounded-2xl border border-emerald-300/30 bg-emerald-400/10 px-3.5 py-3 text-xs text-emerald-50 flex items-start gap-2" data-testid="fmc-cost">
+              <Lightbulb size={16} weight="fill" className="text-emerald-300 shrink-0 mt-0.5" />
+              <span>
+                {cost.mode === "order"
+                  ? <><b>{cost.others.length ? "Cheapest for this order: " : "Freight for this order: "}{cost.best.n} × {cost.best.label} = {money(cost.best.cost, currency)}</b> ({money(cost.best.per, currency)} per package).{cost.others.map((o) => ` ${o.n} × ${o.label} would cost ${money(o.cost, currency)}.`).join("")}</>
+                  : <><b>{cost.others.length ? "Lowest freight per package: " : "Freight per package: "}{cost.best.label} at {money(cost.best.per, currency)}</b> ({n0(cost.best.max)} fit).{cost.others.map((o) => ` ${o.label}: ${money(o.per, currency)} (${n0(o.max)} fit).`).join("")}</>}
+                {cost.best.id !== c.id && (locked
+                  ? <span className="text-emerald-200/80"> Remove the extra products to change the container.</span>
+                  : <> <button type="button" data-testid="fmc-cost-switch" onClick={() => setContainer(cost.best.id)} className="underline underline-offset-2 font-semibold text-white hover:text-emerald-200 transition-colors">Switch to {cost.best.label}</button></>)}
+                {cost.others.length === 0 && family.length > 1 && <span className="text-emerald-200/80"> Add a quote for another size to compare.</span>}
+              </span>
+            </div>
           )}
           {tip && (
             <div className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-400/10 px-3.5 py-3 text-xs text-amber-100 flex items-start gap-2" data-testid="fmc-tip">

@@ -144,7 +144,7 @@ export function fill(state) {
 }
 
 // A smaller container that still takes the whole order, or a bigger one when something is left out.
-const FAMILY = { box: ["20std", "40std", "40hc"], reefer: ["20rf", "40rf"], opentop: ["20ot", "40ot"], flat: ["20fr", "40fr"] };
+export const FAMILY = { box: ["20std", "40std", "40hc"], reefer: ["20rf", "40rf"], opentop: ["20ot", "40ot"], flat: ["20fr", "40fr"] };
 export function containerTip(state, result) {
   const fam = FAMILY[result.c.kind];
   if (!fam || !state.products.every((p) => num(p.qty)) || !result.rows.every((r) => r.ok)) return null;
@@ -182,6 +182,47 @@ export function buildLoad(state) {
     }).filter((p) => p.qty > 0),
     totalCbm: +r.cbm.toFixed(3), totalKg: +r.kg.toFixed(2), spacePct: Math.round(r.spacePct),
   };
+}
+
+// How many containers of one type the typed order needs (null when a package cannot go in at all).
+function containersNeeded(state, id) {
+  const left = state.products.map((p) => Math.floor(num(p.qty)));
+  let n = 0;
+  while (left.some((q) => q > 0) && n < 60) {
+    const idx = left.map((q, i) => (q > 0 ? i : -1)).filter((i) => i >= 0);
+    const r = fill({ ...state, container: id, products: idx.map((i) => ({ ...state.products[i], qty: String(left[i]) })) });
+    if (!r.total) return null;
+    r.rows.forEach((row, k) => { left[idx[k]] -= row.loaded; });
+    n++;
+  }
+  return left.some((q) => q > 0) ? null : n;
+}
+
+// Compares the user's own freight quotes: total cost for a typed order, or cost per package when filling to the top.
+export function freightTip(state, result) {
+  const fam = FAMILY[result.c.kind];
+  if (!fam || !result.rows.every((r) => r.ok)) return null;
+  const quoted = fam.filter((id) => num(state.rates?.[id]));
+  if (!quoted.length) return null;
+  const typed = state.products.every((p) => num(p.qty));
+  let options;
+  if (typed) {
+    const total = state.products.reduce((t, p) => t + Math.floor(num(p.qty)), 0);
+    options = quoted.map((id) => { const n = containersNeeded(state, id); return n ? { id, label: containerById(id).label, n, cost: n * num(state.rates[id]), per: (n * num(state.rates[id])) / total } : null; });
+  } else if (state.products.length === 1) {
+    options = quoted.map((id) => { const max = fill({ ...state, container: id }).rows[0].max; return max ? { id, label: containerById(id).label, n: 1, max, cost: num(state.rates[id]), per: num(state.rates[id]) / max } : null; });
+  } else return null;
+  options = options.filter(Boolean).sort((a, b) => (typed ? a.cost - b.cost : a.per - b.per));
+  return options.length ? { mode: typed ? "order" : "each", best: options[0], others: options.slice(1) } : null;
+}
+
+// First product and container taken from what the user already entered in the Command Center project.
+export function stateFromProject(cur) {
+  const s = newState(cur.product || "");
+  const unit = cur.unit, qty = parseFloat(cur.quantity) > 0 ? String(Math.floor(parseFloat(cur.quantity))) : "";
+  if (PACKS.some((p) => p.id === unit)) s.products[0] = { ...newProduct(unit, cur.product || ""), qty };
+  if (unit === "fcl40") s.container = "40std";
+  return s;
 }
 
 export const STORE_KEY = "vm_fill_container";

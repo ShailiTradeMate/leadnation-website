@@ -1,7 +1,7 @@
 import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { UNITS } from "@/lib/units";
 import { FillMyContainer } from "@/components/container/FillMyContainer";
-import { buildLoad, loadSaved, PENDING_KEY } from "@/lib/containerFill";
+import { buildLoad, loadSaved, stateFromProject, PENDING_KEY } from "@/lib/containerFill";
 import { LaneCountrySelect } from '@/components/LaneCountrySelect';
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
@@ -666,9 +666,20 @@ function Buyers({ P, cur, setModule }) {
 }
 
 function ContainerStep({ P, cur, setModule }) {
+  const saved = cur.containerLoad?.state;
+  const initial = saved ? { ...saved, products: saved.products.map((p, i) => (i === 0 && !p.name?.trim() ? { ...p, name: cur.product || "" } : p)) } : stateFromProject(cur);
+  const unit = (UNITS.find(([v]) => v === cur.unit) || [0, cur.unit])[1];
+  const facts = [["Product", cur.product], ["HS code", cur.hs || cur.lastQuote?.hsCode || "Not picked yet"], ["Route", cur.summary?.origin && `${cur.summary.origin} → ${cur.summary.destination}`],
+    ["Quantity", cur.quantity && `${cur.quantity} ${unit}`], ["Incoterm", cur.incoterm], ["Port of loading", cur.loadingPort], ["Destination port", cur.destinationPort]].filter(([, v]) => v);
   return (
     <>
-      <FillMyContainer initial={cur.containerLoad?.state} productHint={cur.product || ""}
+      <div className="glass rounded-2xl px-4 py-3" data-testid="cc-container-project">
+        <div className="text-[11px] font-mono-display uppercase tracking-widest text-cyan-300">Taken from your project</div>
+        <div className="flex flex-wrap gap-x-6 gap-y-1.5 mt-1.5 text-xs">
+          {facts.map(([k, v]) => <span key={k}><span className="text-slate-500">{k}: </span><span className="text-slate-100">{v}</span></span>)}
+        </div>
+      </div>
+      <FillMyContainer initial={initial} productHint={cur.product || ""} currency={cur.transactionCurrency || ""}
         onChange={(s) => P.update({ containerLoad: buildLoad(s) })}
         doneLabel="Next: Create documents" onDone={(s) => { P.update({ containerLoad: buildLoad(s) }, "Container plan saved"); setModule("reports"); }} />
       <div className="flex justify-end"><button type="button" data-testid="cc-container-skip" onClick={() => setModule("reports")} className="text-xs text-slate-400 hover:text-cyan-200 transition-colors">Skip this step</button></div>
