@@ -407,3 +407,8 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - `ProjectIn` accepts `containerLoad` so a plan can be saved at project creation.
 - Command Center: arriving from `/tools/fill-my-container` (PENDING_KEY) no longer attaches the plan to the open project. It always shows the new-deal screen (`cc-plan-banner`) with product + HS prefilled from product 1; the plan is saved on the new project when it is created. Opening a saved deal instead discards the pending hand-off.
 - Tested: API (details return HS per row), browser flow tool -> new deal -> workspace, and repeat with a project already open. Downloaded PDF content not inspected.
+
+## 2026-12-19 — Fill My Container -> new deal carries the full plan
+- `projectFromPlan(state)` in `lib/containerFill.js` builds the new-project fields from a tool plan: `containerLoad`, `containerType` (container label), `shipmentMode` Sea FCL, `quantity` + `unit` from product 1 (carton/box/bag/pallet map directly, tank -> ltr, drum/crate -> unit), `assumptions.containerCost` from the typed freight quote for the chosen container, and `costs.freight` per unit (quote / quantity) when the plan has a single product.
+- New-deal banner (`cc-plan-banner`, `cc-plan-carry`) lists each product's HS, packages, size, weight and what is carried over.
+- Tested in browser: created project returned quantity 200, unit carton, containerType, freight 7.5, containerCost 1500. Multi-product, tank and drum/crate plans not browser-tested.

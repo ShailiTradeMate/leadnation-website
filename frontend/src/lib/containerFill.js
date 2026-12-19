@@ -226,6 +226,21 @@ export function stateFromProject(cur) {
   return s;
 }
 
+// Project fields a new Command Center deal takes from a plan made in the standalone tool.
+export function projectFromPlan(state) {
+  const load = buildLoad(state), first = load.products[0], out = { containerLoad: load, containerType: load.container.label, shipmentMode: "Sea FCL" };
+  if (first) {
+    out.quantity = first.qty;
+    out.unit = first.tank ? "ltr" : ["carton", "box", "bag", "pallet"].includes(first.pack) ? first.pack : "unit";
+  }
+  const rate = num(state.rates?.[load.container.id]);
+  if (rate) {
+    out.assumptions = { containerCost: rate };
+    if (first && load.products.length === 1) out.costs = { freight: +(rate / first.qty).toFixed(2) };
+  }
+  return out;
+}
+
 export const STORE_KEY = "vm_fill_container";
 export const PENDING_KEY = "vm_fill_container_pending";
 export const loadSaved = () => {

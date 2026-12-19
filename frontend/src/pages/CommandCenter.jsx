@@ -1,7 +1,7 @@
 import { ResponsiveSelect } from '@/components/ui/responsive-select';
-import { UNITS } from "@/lib/units";
+import { UNITS, unitLabel } from "@/lib/units";
 import { FillMyContainer } from "@/components/container/FillMyContainer";
-import { buildLoad, loadSaved, stateFromProject, PENDING_KEY } from "@/lib/containerFill";
+import { buildLoad, loadSaved, stateFromProject, projectFromPlan, PENDING_KEY } from "@/lib/containerFill";
 import { LaneCountrySelect } from '@/components/LaneCountrySelect';
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
@@ -296,6 +296,7 @@ function TopBar({ P, cur, openPalette }) {
 /* ---------------- Start screen (no project) ---------------- */
 function StartScreen({ P, plan }) {
   const first = plan?.products?.[0];
+  const carry = plan ? projectFromPlan(plan) : null;
   const [f, setF] = useState({ title: "", product: first?.name?.trim() || "", hs: first?.hs || "", exporter: "356", importer: "842" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -316,7 +317,7 @@ function StartScreen({ P, plan }) {
     if (!f.product.trim()) { setErr("Please type the product you want to sell first."); return; }
     setBusy(true); setErr("");
     try {
-      await P.createProject({ ...f, title: f.title || `${f.product || "New"} · trade project`, stage: "Created", ...(plan ? { containerLoad: buildLoad(plan) } : {}) });
+      await P.createProject({ ...f, title: f.title || `${f.product || "New"} · trade project`, stage: "Created", ...(carry || {}) });
       if (plan) toast.success("Your container plan is added to this new deal");
     }
     catch (_) { setErr("We could not start your deal just now. Please check your connection and try again."); }
@@ -338,10 +339,11 @@ function StartScreen({ P, plan }) {
             <div className="font-semibold text-sm">Your container plan is ready to be added to this new deal.</div>
             <div className="mt-1 text-emerald-100/80">The product and HS code you picked in Fill My Container are filled in below. Add the countries, then continue.</div>
             <ul className="mt-2 space-y-0.5">
-              {plan.products.map((x, i) => (
-                <li key={i} data-testid={`cc-plan-product-${i}`}>{x.name?.trim() || `Product ${i + 1}`}{x.hs ? <span className="font-mono-display text-cyan-200"> · HS {x.hs}</span> : <span className="text-emerald-100/60"> · no HS code picked</span>}</li>
-              ))}
+              {plan.products.map((x, i) => { const row = carry.containerLoad.products.find((r) => r.name === x.name); return (
+                <li key={i} data-testid={`cc-plan-product-${i}`}>{x.name?.trim() || `Product ${i + 1}`}{x.hs ? <span className="font-mono-display text-cyan-200"> · HS {x.hs}</span> : <span className="text-emerald-100/60"> · no HS code picked</span>}{row ? ` · ${row.tank ? `${row.qty.toLocaleString("en-US")} litres` : row.packages}${row.dims ? ` · ${row.dims}` : ""}${row.weightKg ? ` · ${row.weightKg.toLocaleString("en-US")} kg` : ""}` : ""}</li>
+              ); })}
             </ul>
+            <div className="mt-2 text-emerald-100/80" data-testid="cc-plan-carry">Also carried over: {[carry.containerType, carry.quantity && `quantity ${carry.quantity.toLocaleString("en-US")} (${unitLabel(carry.unit)})`, carry.costs?.freight && `freight ${carry.costs.freight} per ${unitLabel(carry.unit)}`, carry.assumptions && `container cost ${carry.assumptions.containerCost}`, `${carry.containerLoad.totalCbm} CBM`, carry.containerLoad.totalKg > 0 && `${carry.containerLoad.totalKg.toLocaleString("en-US")} kg`].filter(Boolean).join(" · ")}</div>
           </div>
         )}
         <div className="grid sm:grid-cols-2 gap-3">
