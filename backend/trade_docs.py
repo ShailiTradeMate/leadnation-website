@@ -157,6 +157,8 @@ def _details(p):
     loaded = [x for x in (load.get("products") or []) if isinstance(x, dict)][:MAX_ITEMS]
     if loaded:
         first = loaded[0]
+        if first.get("hs") and not defaults["hs8"]:
+            defaults["hs8"] = str(first["hs"])
         defaults.update({k: v for k, v in {
             "packages": str(first.get("packages") or ""), "dimensions": str(first.get("dims") or ""),
             "grossWeight": f"{_qty(_f(first.get('weightKg')))} KG" if _f(first.get("weightKg")) > 0 else "",
@@ -168,8 +170,11 @@ def _details(p):
         v = saved.get(k)
         if v not in (None, ""):
             d[k] = v
-    d["items"] = _clean_items(saved["items"] if "items" in saved else [
-        {"description": x.get("name") or f"Product {i + 2}", "qty": x.get("qty"), "unit": x.get("unit"),
+    plan_hs = {str(x.get("name") or "").strip().lower(): str(x.get("hs") or "") for x in loaded if x.get("name")}
+    d["items"] = _clean_items([
+        {**it, "hs": it.get("hs") or plan_hs.get(str(it.get("description") or "").strip().lower(), "")}
+        for it in saved["items"] if isinstance(it, dict)] if isinstance(saved.get("items"), list) else [
+        {"description": x.get("name") or f"Product {i + 2}", "hs": x.get("hs"), "qty": x.get("qty"), "unit": x.get("unit"),
          "packages": x.get("packages"),
          "grossWeight": f"{_qty(_f(x.get('weightKg')))} KG" if _f(x.get("weightKg")) > 0 else ""}
         for i, x in enumerate(loaded[1:])])

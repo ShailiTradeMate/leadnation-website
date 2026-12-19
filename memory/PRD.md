@@ -401,3 +401,9 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Shared component, so it is live in both `/tools/fill-my-container` and the Command Center container step.
 - `buildLoad` now saves `hs` per product in `containerLoad.products`; `stateFromProject` seeds product 1 with the project HS code; if the project has no HS code, the one picked for product 1 is saved to the project (`hs`).
 - Tested: standalone tool at 390px (name search, code search, pick, saved state). Command Center step not browser-tested.
+
+## 2026-12-19 — HS code on documents + Fill My Container always starts a new project
+- `trade_docs._details`: extra document rows built from `containerLoad.products` now carry each product's `hs`; the main row uses the project HS, falling back to product 1's HS from the plan; already-saved rows with a blank HS are filled by matching product name. Quotation, proforma/invoice and packing list tables already print `hs8` / `it["hs"]`.
+- `ProjectIn` accepts `containerLoad` so a plan can be saved at project creation.
+- Command Center: arriving from `/tools/fill-my-container` (PENDING_KEY) no longer attaches the plan to the open project. It always shows the new-deal screen (`cc-plan-banner`) with product + HS prefilled from product 1; the plan is saved on the new project when it is created. Opening a saved deal instead discards the pending hand-off.
+- Tested: API (details return HS per row), browser flow tool -> new deal -> workspace, and repeat with a project already open. Downloaded PDF content not inspected.

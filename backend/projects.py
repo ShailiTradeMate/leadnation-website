@@ -145,6 +145,7 @@ class ProjectIn(BaseModel):
     paymentMethod: str = ""
     shipmentMode: str = "Sea FCL"
     containerType: str = ""
+    containerLoad: Optional[dict] = None
     costs: dict = Field(default_factory=dict)
     assumptions: dict = Field(default_factory=dict)
     notes: str = ""

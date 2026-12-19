@@ -182,14 +182,12 @@ export default function CommandCenter() {
   useEffect(() => { try { setVisited(guideStore ? JSON.parse(localStorage.getItem(guideStore) || "[]") : []); } catch (_) { setVisited([]); } }, [guideStore]);
   useEffect(() => { if (cur?.lastQuote && (module === "market" || module === "buyers" || module === "container")) markDone(module); }, [module, cur?.lastQuote, markDone]); // eslint-disable-line
   const [docGroup, setDocGroup] = useState("");
+  const [plan, setPlan] = useState(() => (localStorage.getItem(PENDING_KEY) === "1" ? loadSaved() : null));
+  const startId = useRef(cur?.id);
+  useEffect(() => { localStorage.removeItem(PENDING_KEY); if (plan && cur?.id) P.setCurrent(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!cur?.id || localStorage.getItem(PENDING_KEY) !== "1") return;
-    localStorage.removeItem(PENDING_KEY);
-    const s = loadSaved();
-    if (!s) return;
-    P.update({ containerLoad: buildLoad(s), ...(!cur.hs && s.products[0]?.hs ? { hs: s.products[0].hs } : {}) }, "Container plan added from Fill My Container");
-    toast.success("Your container plan is added to this project");
-    setModule("costing");
+    if (!cur?.id) { startId.current = null; return; }
+    if (plan && cur.id !== startId.current) setPlan(null);
   }, [cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const guideStep = nextGuideStep(!!cur?.lastQuote, visited);
 
@@ -218,8 +216,8 @@ export default function CommandCenter() {
       <CommandCenterReport project={cur} compliance={compliance} session={P.session} />
       {palette && <CommandPalette P={P} setModule={setModule} close={() => setPalette(false)} />}
 
-      {!cur ? (
-        <StartScreen P={P} />
+      {!cur || plan ? (
+        <StartScreen P={P} plan={plan} />
       ) : (
         <div className="max-w-[1700px] mx-auto px-3 sm:px-5 py-4" data-testid="cc-workspace">
           <TopBar P={P} cur={cur} openPalette={() => setPalette(true)} />
@@ -296,13 +294,14 @@ function TopBar({ P, cur, openPalette }) {
 }
 
 /* ---------------- Start screen (no project) ---------------- */
-function StartScreen({ P }) {
-  const [f, setF] = useState({ title: "", product: "", hs: "", exporter: "356", importer: "842" });
+function StartScreen({ P, plan }) {
+  const first = plan?.products?.[0];
+  const [f, setF] = useState({ title: "", product: first?.name?.trim() || "", hs: first?.hs || "", exporter: "356", importer: "842" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sugg, setSugg] = useState([]);
   const [openSugg, setOpenSugg] = useState(false);
-  const lastPick = useRef("");
+  const lastPick = useRef(f.product);
   useEffect(() => {
     const text = (f.product || "").trim();
     if (text === lastPick.current) return;
@@ -316,7 +315,10 @@ function StartScreen({ P }) {
   const create = async () => {
     if (!f.product.trim()) { setErr("Please type the product you want to sell first."); return; }
     setBusy(true); setErr("");
-    try { await P.createProject({ ...f, title: f.title || `${f.product || "New"} · trade project`, stage: "Created" }); }
+    try {
+      await P.createProject({ ...f, title: f.title || `${f.product || "New"} · trade project`, stage: "Created", ...(plan ? { containerLoad: buildLoad(plan) } : {}) });
+      if (plan) toast.success("Your container plan is added to this new deal");
+    }
     catch (_) { setErr("We could not start your deal just now. Please check your connection and try again."); }
     finally { setBusy(false); }
   };
@@ -331,6 +333,17 @@ function StartScreen({ P }) {
       <div className="mt-8 flex items-center gap-2 text-sm text-cyan-200 font-medium" data-testid="cc-start-here"><ArrowRight size={16} weight="bold" className="guide-nudge-x" /> Step 1 — start here: what are you selling, and to which country?</div>
 
       <div className="glass-strong rounded-3xl p-6 mt-3 border border-cyan-400/30" data-testid="cc-create-form">
+        {plan && (
+          <div className="mb-4 rounded-2xl border border-emerald-300/30 bg-emerald-400/10 px-4 py-3 text-xs text-emerald-50" data-testid="cc-plan-banner">
+            <div className="font-semibold text-sm">Your container plan is ready to be added to this new deal.</div>
+            <div className="mt-1 text-emerald-100/80">The product and HS code you picked in Fill My Container are filled in below. Add the countries, then continue.</div>
+            <ul className="mt-2 space-y-0.5">
+              {plan.products.map((x, i) => (
+                <li key={i} data-testid={`cc-plan-product-${i}`}>{x.name?.trim() || `Product ${i + 1}`}{x.hs ? <span className="font-mono-display text-cyan-200"> · HS {x.hs}</span> : <span className="text-emerald-100/60"> · no HS code picked</span>}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="block sm:col-span-2"><span className="text-[11px] font-mono-display uppercase tracking-widest text-slate-400">Name this deal (optional)</span>
             <input data-testid="cc-new-title" className={`${inputCls} mt-1`} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Export Basmati Rice · India → UAE" /></label>
