@@ -20,6 +20,7 @@ import trade_docs
 import subadmin
 import admin_ops
 import admin_approvals
+import academy
 import buyer_membership
 import buyer_admin_actions
 from admin import CMS_COLLECTIONS, _seed_collection
@@ -39,6 +40,8 @@ for mod in (reference, engines, search, leads, trade_tools, ai, content, service
             export_incentives, seo_answers, service_desk, wa_templates, marketing, meta_ads, cron_hooks, onboarding):
     api_router.include_router(mod.router)
 api_router.include_router(trade_docs.router)
+api_router.include_router(academy.router)
+api_router.include_router(academy.admin)
 api_router.include_router(brain_router)
 api_router.include_router(brain_explore_router)
 api_router.include_router(admin_approvals.router)
@@ -126,6 +129,10 @@ async def _deferred_startup():
         await seed_knowledge_base()
     except Exception as exc:
         logging.warning("Knowledge base seed failed: %s", exc)
+    try:
+        await academy.seed()
+    except Exception as exc:
+        logging.warning("Academy seed failed: %s", exc)
     try:
         await seed_settings()
     except Exception as exc:

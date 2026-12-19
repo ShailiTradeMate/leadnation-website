@@ -1,0 +1,81 @@
+"""Seed syllabus and exam for the Import Export course (editable later in the admin portal)."""
+
+LESSONS = [
+    ("What is import export? How international trade works", "Import means buying goods or services from another country; export means selling to one. This part explains who is involved in a trade and how goods, documents and money move."),
+    ("How import export helps the economy", "Exports earn foreign exchange, create jobs and grow GDP, while imports bring raw materials, technology and choice. Learn why governments support exporters."),
+    ("How to start an import export business: the step-by-step roadmap", "From registering a firm and opening a current account to IEC, GST, product choice, buyers, pricing and the first shipment."),
+    ("How to get an IEC (Import Export Code)", "IEC is the 10-digit code issued by DGFT that every importer and exporter in India needs. Learn the documents, fee, online process and yearly update."),
+    ("GST for exporters: LUT, zero-rated supply and refunds", "Exports are zero-rated under GST. Learn how to export under LUT without paying IGST, or pay IGST and claim a refund."),
+    ("What is an AD Code and why your bank matters", "The Authorised Dealer code is a 14-digit code from your bank that is registered at the port on ICEGATE so export proceeds and incentives reach your account."),
+    ("What is RCMC and which Export Promotion Council to join", "The Registration-cum-Membership Certificate from an Export Promotion Council or Commodity Board (APEDA, FIEO, EEPC and others) is needed to claim benefits under the Foreign Trade Policy."),
+    ("How to choose the right product to export or import", "Check demand, competition, margins, restrictions, shelf life and your own supply strength before you commit to a product."),
+    ("What is an HS / HSN code and how to find yours", "The Harmonised System gives every product a 6-digit code worldwide; India extends it to 8 digits (ITC-HS). The code decides duty, incentives and rules."),
+    ("How to choose the right country and market", "Use trade data, import duty, FTAs, distance, payment risk and regulations to shortlist the best markets for your product."),
+    ("How to find genuine buyers and verify them", "Trade data, B2B portals, embassies, EPCs, LinkedIn and trade fairs help you find buyers. Learn how to verify a buyer before you ship."),
+    ("Where to find expos, trade fairs and business events", "India International Trade Fair, Gulfood, Canton Fair, Ambiente, EPC buyer-seller meets and ITPO events: how to find them and prepare."),
+    ("What are Incoterms? EXW, FOB, CIF and DDP explained", "Incoterms 2020 are 11 rules from the ICC that fix who pays which cost and where risk passes from seller to buyer."),
+    ("What is FOB and CIF? How to calculate each", "FOB is your price loaded on the vessel at the port of loading. CIF adds ocean freight and insurance up to the destination port."),
+    ("Export costing and pricing: how to quote profitably", "Build your price from product cost, packing, inland transport, port and CHA charges, bank charges, incentives and profit margin."),
+    ("What is landed cost and how the buyer calculates it", "Landed cost is the total cost of a product at the buyer's warehouse: CIF value plus duty, taxes, port charges and local delivery."),
+    ("What are payment terms? Advance, LC, DP, DA and open account", "Each payment term carries a different risk for the exporter and the importer. Learn which one to offer and when."),
+    ("Letter of Credit explained step by step", "An LC is the buyer's bank promising to pay if you present documents that match its terms. Learn the parties, types, flow and common discrepancies."),
+    ("Export finance, ECGC and managing payment risk", "Pre-shipment and post-shipment credit, bill discounting, factoring and ECGC cover that protects you if the buyer does not pay."),
+    ("Foreign exchange basics: rates, hedging, FEMA and e-BRC", "How exchange rates affect your profit, forward contracts, the time limit to bring export proceeds to India and the e-BRC that proves payment."),
+    ("Export documents: invoice, packing list, Bill of Lading and more", "Commercial invoice, packing list, shipping bill, Bill of Lading or Airway Bill, Certificate of Origin, insurance and inspection certificates."),
+    ("Who is a CHA (Customs Broker) and a freight forwarder?", "A Customs House Agent, now called a Customs Broker, is licensed to clear your goods through customs. A freight forwarder books and manages the transport."),
+    ("Customs clearance: shipping bill, bill of entry and ICEGATE", "The step-by-step customs process for exports and imports, from filing on ICEGATE to Let Export Order and Out of Charge."),
+    ("Customs duty and taxes on imports: BCD, SWS and IGST", "How Basic Customs Duty, Social Welfare Surcharge and IGST are calculated on the assessable value, plus anti-dumping and safeguard duty."),
+    ("What is an FTA? Which countries have FTAs with India", "A Free Trade Agreement cuts or removes duty between member countries. Covers India's agreements with UAE, Australia, ASEAN, Japan, South Korea, Mauritius, SAFTA, EFTA and others."),
+    ("Certificate of Origin and rules of origin", "The Certificate of Origin proves where goods were made. Learn preferential and non-preferential certificates, rules of origin and the eCoO portal."),
+    ("Export incentives: RoDTEP, Duty Drawback, Advance Authorisation and EPCG", "Government schemes that refund taxes and duties or allow duty-free inputs and machinery, and how to claim them."),
+    ("What is lab testing and why it is important", "Buyers and customs ask for test reports to prove quality and safety. Learn NABL labs, pesticide residue and heavy metal tests, and what happens when a shipment is rejected."),
+    ("Product compliance and certifications: FSSAI, APEDA, BIS, CE and FDA", "The certificates your product needs in India and in the buyer's country, and how to check them before you quote."),
+    ("Export packaging, labelling and marking", "Primary, secondary and transport packing, shipping marks, country of origin labels, fumigation and ISPM-15 for wooden packing."),
+    ("How to read a container: types, sizes, numbers and seals", "20ft, 40ft, high cube, reefer, open top and flat rack containers, the container number and check digit, payload, tare weight, CSC plate and seal."),
+    ("Shipping and logistics: FCL, LCL, air freight and the Bill of Lading", "How to choose between a full container, shared container and air, what freight charges include, and the types of Bill of Lading."),
+    ("Cargo insurance and handling claims", "Marine cargo insurance, Institute Cargo Clauses A, B and C, who insures under each Incoterm and how to file a claim."),
+    ("The import process step by step", "From finding a supplier and placing the order to Bill of Entry, duty payment, examination and delivery to your warehouse."),
+    ("Common mistakes and frauds, and how to avoid them", "Fake buyers, payment frauds, wrong HS codes, document errors, under-insurance and quality disputes, with simple checks that prevent them."),
+    ("Your first shipment checklist and career paths in import export", "A complete checklist for your first order, plus the jobs and business options open to you after this course."),
+]
+
+Q = "Basics & Registration"
+M = "Product, Market & Buyers"
+P = "Pricing & Incoterms"
+F = "Payments & Finance"
+D = "Documents & Customs"
+L = "Logistics & Compliance"
+R = "Logical Reasoning"
+
+QUESTIONS = [
+    (Q, "Which authority issues the Import Export Code (IEC) in India?", ["Reserve Bank of India", "Directorate General of Foreign Trade (DGFT)", "Customs department", "GST Council"], 1, "IEC is issued by DGFT under the Ministry of Commerce and Industry."),
+    (Q, "How many digits does an IEC have?", ["8", "10", "12", "15"], 1, "IEC is a 10-digit code, the same as the PAN-based number of the firm."),
+    (Q, "What is an AD Code used for?", ["To classify the product for duty", "To register your bank account at the port so export proceeds and incentives are credited", "To book a container", "To register with an Export Promotion Council"], 1, "The Authorised Dealer code links your bank account with customs (ICEGATE) at each port."),
+    (Q, "RCMC is issued by:", ["The shipping line", "An Export Promotion Council or Commodity Board", "The buyer's bank", "The customs broker"], 1, "The Registration-cum-Membership Certificate comes from the relevant EPC or Commodity Board such as APEDA or FIEO."),
+    (Q, "Under GST, exports of goods are treated as:", ["Exempt supply", "Zero-rated supply", "Nil-rated supply", "Non-GST supply"], 1, "Exports are zero-rated, so the exporter can export under LUT or claim a refund of IGST paid."),
+    (M, "At the international level, the HS code is harmonised up to how many digits?", ["4", "6", "8", "10"], 1, "The first 6 digits are common worldwide; countries add their own digits (India uses 8)."),
+    (M, "Which is the safest first step before shipping to a new buyer?", ["Ship a full container on credit", "Verify the company, its import history and agree secure payment terms", "Offer the lowest price", "Skip the contract to save time"], 1, "Always verify the buyer and protect the payment before goods leave."),
+    (M, "Which of these is the best source to check real demand for a product in a country?", ["Social media likes", "Import trade data for that HS code", "Your friend's opinion", "The product's colour"], 1, "Trade data by HS code shows how much the country actually imports and from whom."),
+    (P, "Incoterms are published by:", ["World Trade Organization", "International Chamber of Commerce (ICC)", "World Customs Organization", "Reserve Bank of India"], 1, "The ICC publishes Incoterms; the current version is Incoterms 2020."),
+    (P, "Under FOB, who pays the main ocean freight?", ["The seller", "The buyer", "The customs broker", "The shipping line"], 1, "Under FOB the seller delivers on board at the port of loading; the buyer pays ocean freight."),
+    (P, "CIF value equals:", ["FOB + freight + insurance", "FOB - freight", "EXW + profit", "FOB + import duty"], 0, "CIF = Cost (FOB) + Insurance + Freight to the destination port."),
+    (P, "Under which Incoterm does the seller bear the most cost and risk, including import duty?", ["EXW", "FOB", "CIF", "DDP"], 3, "Delivered Duty Paid puts delivery, duty and taxes at destination on the seller."),
+    (P, "Landed cost for an importer includes:", ["Only the supplier's price", "CIF value plus duty, taxes, port and clearing charges and local transport", "Only freight", "Only customs duty"], 1, "Landed cost is the total cost up to the buyer's warehouse."),
+    (F, "Which payment term is the safest for the exporter?", ["Open account", "Documents against Acceptance (DA)", "100% advance payment", "Consignment sale"], 2, "With full advance the exporter is paid before shipping."),
+    (F, "In a Letter of Credit, who gives the promise to pay the exporter?", ["The shipping line", "The issuing bank (the buyer's bank)", "The customs officer", "The freight forwarder"], 1, "The issuing bank undertakes to pay against documents that comply with the LC."),
+    (F, "ECGC mainly protects an exporter against:", ["Damage to cargo at sea", "Non-payment by the overseas buyer", "Higher freight rates", "Customs delays"], 1, "ECGC provides export credit insurance for commercial and political payment risk."),
+    (F, "An e-BRC is proof that:", ["Goods were loaded on the vessel", "Export payment was received through the bank", "Duty was paid", "The product passed lab testing"], 1, "The electronic Bank Realisation Certificate confirms realisation of export proceeds."),
+    (D, "Which document is filed with customs to export goods from India?", ["Bill of Entry", "Shipping Bill", "Bill of Lading", "Packing list"], 1, "The Shipping Bill is the export declaration; the Bill of Entry is for imports."),
+    (D, "A Bill of Lading is issued by:", ["The exporter's bank", "The shipping line or its agent", "DGFT", "The buyer"], 1, "The carrier issues the Bill of Lading as a receipt, contract of carriage and document of title."),
+    (D, "A Customs House Agent (CHA) is now officially called a:", ["Freight forwarder", "Customs Broker", "Shipping agent", "Surveyor"], 1, "CHAs are licensed as Customs Brokers under the Customs Brokers Licensing Regulations."),
+    (D, "To claim lower duty under a Free Trade Agreement, the importer needs a:", ["Preferential Certificate of Origin", "Packing list", "Fumigation certificate", "Letter of Credit"], 0, "The preferential Certificate of Origin proves the goods qualify under the FTA's rules of origin."),
+    (D, "IGST on imports is calculated on:", ["Only the invoice value", "Assessable value plus customs duty and surcharge", "Only freight", "Only Basic Customs Duty"], 1, "IGST is charged on the assessable value plus BCD and Social Welfare Surcharge."),
+    (L, "Which container is used for frozen or chilled goods?", ["Open top", "Flat rack", "Reefer", "Dry standard"], 2, "A reefer is a refrigerated container with temperature control."),
+    (L, "LCL stands for:", ["Low Cost Logistics", "Less than Container Load", "Local Container Line", "Loaded Cargo List"], 1, "LCL means your cargo shares a container with other shippers' cargo."),
+    (L, "ISPM-15 applies to:", ["Plastic bags", "Wooden packing material such as pallets and crates", "Paper cartons", "Steel drums"], 1, "Wood packing must be heat-treated or fumigated and stamped under ISPM-15."),
+    (R, "Your product cost is 100 and you want a 20% profit on cost. Freight is 15 and insurance is 1. What is the CIF price?", ["120", "135", "136", "141"], 2, "FOB = 100 + 20 = 120. CIF = 120 + 15 + 1 = 136."),
+    (R, "A new buyer asks for 90 days credit on the first order with no LC. What is the most sensible reply?", ["Agree immediately to win the order", "Ask for advance or an LC for the first order and offer credit after trust is built", "Stop replying", "Double the price"], 1, "Protect the first shipment; credit can follow once the buyer has a payment record."),
+    (R, "A 20ft container can carry 28,000 kg. Each bag weighs 50 kg and 600 bags fit by space. How many bags can you load?", ["560", "600", "500", "650"], 0, "By weight 28,000 / 50 = 560 bags, which is lower than the 600 that fit by space."),
+    (R, "Import duty in country A is 10% and in country B it is 0% under an FTA. Other costs are equal. Where is your product more competitive?", ["Country A", "Country B", "Both the same", "Cannot be decided"], 1, "Zero duty lowers the buyer's landed cost, so your product is more competitive in country B."),
+    (R, "The LC says latest shipment date 10 March, but your goods will be ready on 15 March. What should you do?", ["Ship on 15 March and hope the bank accepts", "Ask the buyer to amend the LC before shipping", "Change the date on the Bill of Lading", "Cancel the order"], 1, "A late shipment is a discrepancy; get the LC amended first. Never alter documents."),
+]

@@ -60,7 +60,6 @@ const ServicesHub = lazy(() => import("@/pages/Services").then((m) => ({ default
 const ServiceDetail = lazy(() => import("@/pages/Services"));
 
 const Academy = lazy(() => import("@/pages/Academy"));
-const AcademyDetail = lazy(() => import("@/pages/AcademyDetail"));
 const Intelligence = lazy(() => import("@/pages/Intelligence"));
 const BlogIndex = lazy(() => import("@/pages/Blog").then((m) => ({ default: m.BlogIndex })));
 const BlogDetail = lazy(() => import("@/pages/Blog"));
@@ -170,7 +169,6 @@ function App() {
 
                   {/* Content */}
                   <Route path="/academy" element={<Academy />} />
-                  <Route path="/academy/:slug" element={<AcademyDetail />} />
                   <Route path="/intelligence" element={<Intelligence />} />
                   <Route path="/blog" element={<BlogIndex />} />
                   <Route path="/blog/:slug" element={<BlogDetail />} />

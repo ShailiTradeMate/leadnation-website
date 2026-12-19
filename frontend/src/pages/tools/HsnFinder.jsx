@@ -194,7 +194,7 @@ export default function HsnFinder() {
           { to: "/tools/product-research", label: "Import demand by HS code" },
           { to: "/export", label: "Export guides" },
           { to: "/countries/india", label: "India trade profile" },
-          { to: "/academy/trade-documentation", label: "Trade documentation course" },
+          { to: "/academy", label: "Import export course" },
         ]} />
       <AnswerBlock testId="hsn-answer" label="Classification in practice"
         title="Get the code right before anything else">

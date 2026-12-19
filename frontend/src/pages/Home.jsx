@@ -424,17 +424,16 @@ export default function Home() {
       <section ref={storyRef} className="relative max-w-7xl mx-auto px-5 sm:px-10 py-20 sm:py-24">
         <div className="grid lg:grid-cols-2 gap-10 items-center">
           <Reveal className="order-2 lg:order-1" y={30}>
-            <SectionLabel testId="story-label">Learn · Free trade education</SectionLabel>
+            <SectionLabel testId="story-label">Learn · Import export course</SectionLabel>
             <h2 className="font-display font-extrabold tracking-tight text-3xl sm:text-4xl lg:text-5xl mt-4 leading-[1.05]">
               Vametra AI — <span className="gradient-text">Trade Academy.</span>
             </h2>
             <p className="mt-5 text-slate-300 max-w-lg text-sm sm:text-base leading-relaxed">
-              Brand new to exporting? Start here — <span className="text-white font-semibold">completely free</span>.
-              The Trade Academy walks first-time exporters and importers through every step in plain
-              language: how to read an HS code, what duties and FTAs really cost you, which documents
-              customs asks for, how Incoterms shift risk, how to price an offer, and how to spot a
-              genuine buyer. Short guides, real examples and India-specific walkthroughs — no fee, no
-              subscription, no catch.
+              Brand new to exporting? Start here. The Trade Academy is one <span className="text-white font-semibold">complete import export course</span>:
+              36 video parts with notes by Vametra Brain that walk you through every step in plain
+              language, from IEC, AD code and HS codes to Incoterms, payment terms, documents, customs,
+              FTAs and your first shipment. Finish the course, pass the exam and get your certificate
+              by email. Included in every active Vametra AI plan.
             </p>
             <p className="mt-4 text-slate-400 max-w-lg text-sm leading-relaxed">
               And when you're ready to trade for real, you don't have to chase government portals
@@ -443,11 +442,11 @@ export default function Home() {
               <Link to="/services" className="text-cyan-300 underline decoration-cyan-400/40 hover:decoration-cyan-300">Business Services</Link>.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/academy" data-testid="story-cta-explore" className="btn-primary">Start learning free <ArrowRight size={16} weight="bold" /></Link>
+              <Link to="/academy" data-testid="story-cta-explore" className="btn-primary">See the course <ArrowRight size={16} weight="bold" /></Link>
               <Link to="/services" data-testid="story-cta-expos" className="btn-ghost">Get your documents</Link>
             </div>
             <div className="mt-6 flex flex-wrap gap-2 text-[11px] text-slate-400">
-              {["Beginner to first shipment", "HS codes & duty basics", "Documents & compliance", "Incoterms & pricing", "Hindi + regional languages"].map((t) => (
+              {["36 video parts", "Notes by Vametra Brain", "Exam with 30 questions", "Certificate by email", "Ask the Brain in any language"].map((t) => (
                 <span key={t} className="glass rounded-full px-3 py-1.5">{t}</span>
               ))}
             </div>

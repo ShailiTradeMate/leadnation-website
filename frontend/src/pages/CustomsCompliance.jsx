@@ -83,7 +83,7 @@ export default function CustomsCompliance() {
           { to: "/tools/hsn-finder", label: "HS code finder" },
           { to: "/tools/duty-calculator", label: "Custom duty calculator" },
           { to: "/tools/landed-cost-calculator", label: "Landed cost calculator" },
-          { to: "/academy/customs-clearance-playbook", label: "Customs clearance playbook" },
+          { to: "/academy", label: "Import export course" },
           { to: "/corridors/india-to-uae", label: "India → UAE corridor" },
         ]} />
       <PageFaq items={CC_FAQ} heading="Customs compliance — frequently asked questions" testIdPrefix="customs-faq" />

@@ -61,7 +61,8 @@ async def seed_knowledge_base(force: bool = False):
 
     # Lazy imports to avoid circular import at module load
     from reference import COUNTRIES, PRODUCTS  # noqa
-    from engines import COUNTRY_PROFILES, ACADEMY
+    from engines import COUNTRY_PROFILES
+    from academy_data import LESSONS
     from trade_tools import HSN_DB
     from content import PRODUCTS_DB, CORRIDOR_DB, INDUSTRY_DB, BLOG_DB
     from services import SERVICES_DB
@@ -105,10 +106,9 @@ async def seed_knowledge_base(force: bool = False):
         entries.append(_entry("blog", b["slug"], b["title"], b.get("excerpt", ""),
                               [b.get("category", ""), "blog"], b))
 
-    for level, courses in ACADEMY.items():
-        for c in courses:
-            entries.append(_entry("learning", c["slug"], c["title"], c.get("summary", ""),
-                                  [level.lower(), "learning", "academy"], {**c, "level": level}))
+    for i, (title, summary) in enumerate(LESSONS):
+        entries.append(_entry("learning", f"import-export-course-part-{i + 1}", title, summary,
+                              ["learning", "academy", "import export course"], {"part": i + 1, "to": "/academy"}))
 
     entries += _curated_compliance()
     entries += _curated_schemes()

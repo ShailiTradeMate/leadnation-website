@@ -71,7 +71,7 @@ export default function LandedCostCalculator() {
         links={[
           { to: "/tools/duty-calculator", label: "Custom duty calculator" },
           { to: "/tools/product-research", label: "Which markets import most" },
-          { to: "/academy/incoterms-2020", label: "Incoterms 2020 course" },
+          { to: "/academy", label: "Import export course" },
           { to: "/corridors/india-to-usa", label: "India → USA corridor" },
           { to: "/export/basmati-rice", label: "Basmati rice export guides" },
         ]} />

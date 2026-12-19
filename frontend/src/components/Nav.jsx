@@ -72,7 +72,7 @@ const EXPLORE = [
 ];
 
 const LEARN = [
-  { to: "/academy", label: "Academy", icon: GraduationCap, desc: "Trade courses (free)" },
+  { to: "/academy", label: "Academy", icon: GraduationCap, desc: "Import export course + certificate" },
   { to: "/blog", label: "Blog", icon: BookOpen, desc: "Guides & playbooks" },
   { to: "/trade-news", label: "Trade News", icon: Newspaper, desc: "Live global trade feed" },
 ];
