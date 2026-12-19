@@ -175,9 +175,9 @@ export function buildLoad(state) {
     container: { id: r.c.id, label: r.c.label },
     products: state.products.map((p, i) => {
       const row = r.rows[i] || {}, pk = packById(p.pack);
-      if (row.tank) return { name: p.name, tank: true, qty: row.loaded, unit: "LTR", packages: `1 x ${r.c.label}`, weightKg: +row.kg.toFixed(2), cbm: +row.cbm.toFixed(3), dims: "" };
+      if (row.tank) return { name: p.name, hs: p.hs || "", tank: true, qty: row.loaded, unit: "LTR", packages: `1 x ${r.c.label}`, weightKg: +row.kg.toFixed(2), cbm: +row.cbm.toFixed(3), dims: "" };
       const dims = pk.shape === "drum" ? `${p.l} dia x ${p.h} ${p.mu}` : `${p.l} x ${p.w} x ${p.h} ${p.mu}`;
-      return { name: p.name, pack: pk.id, qty: row.loaded || 0, unit: pk.label.split(" ")[0].toUpperCase(), packages: `${fmt(row.loaded || 0, 0)} ${pk.plural}`,
+      return { name: p.name, hs: p.hs || "", pack: pk.id, qty: row.loaded || 0, unit: pk.label.split(" ")[0].toUpperCase(), packages: `${fmt(row.loaded || 0, 0)} ${pk.plural}`,
         dims, weightKg: +(row.kg || 0).toFixed(2), cbm: +(row.cbm || 0).toFixed(3) };
     }).filter((p) => p.qty > 0),
     totalCbm: +r.cbm.toFixed(3), totalKg: +r.kg.toFixed(2), spacePct: Math.round(r.spacePct),
@@ -222,6 +222,7 @@ export function stateFromProject(cur) {
   const unit = cur.unit, qty = parseFloat(cur.quantity) > 0 ? String(Math.floor(parseFloat(cur.quantity))) : "";
   if (PACKS.some((p) => p.id === unit)) s.products[0] = { ...newProduct(unit, cur.product || ""), qty };
   if (unit === "fcl40") s.container = "40std";
+  s.products[0].hs = cur.hs || "";
   return s;
 }
 

@@ -3,6 +3,8 @@ import { ResponsiveSelect } from "@/components/ui/responsive-select";
 import { ArrowRight, CheckCircle, LockKey, Plus, Trash, WarningCircle, HandGrabbing, Lightbulb, ShieldCheck } from "@phosphor-icons/react";
 import { CONTAINERS, PACKS, MEASURES, COLORS, MAX_PRODUCTS, packById, convert, fill, containerTip, freightTip, containerById, FAMILY, newProduct, newState } from "@/lib/containerFill";
 
+import { ProductNameInput } from "@/components/container/ProductNameInput";
+
 const ContainerScene = lazy(() => import("@/components/container/ContainerScene"));
 const inputCls = "w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 outline-none text-white text-sm focus:border-cyan-400/50 transition-colors";
 const n0 = (v) => Math.round(v).toLocaleString("en-US");
@@ -103,9 +105,12 @@ export function FillMyContainer({ initial, productHint = "", currency = "", onCh
           </div>
 
           <div className="grid grid-cols-6 gap-3 mt-4">
-            <Lbl t={isTank ? "Liquid name" : "Product name"} className="col-span-6">
-              <input data-testid="fmc-name" className={inputCls} value={p.name} placeholder={isTank ? "e.g. Sunflower oil" : "e.g. Basmati rice"} onChange={(e) => setP({ name: e.target.value })} />
-            </Lbl>
+            <div className="col-span-6">
+              <span className="text-[11px] text-slate-400">{isTank ? "Liquid name or HS code" : "Product name or HS code"}</span>
+              <div className="mt-1">
+                <ProductNameInput key={active} className={inputCls} value={p.name} hs={p.hs || ""} placeholder={isTank ? "e.g. Sunflower oil or 1512" : "e.g. Basmati rice or 1006"} onChange={setP} />
+              </div>
+            </div>
             {!isTank && <>
               <Lbl t="Packed in" className="col-span-3">
                 <ResponsiveSelect data-testid="fmc-pack" className={inputCls} value={p.pack} onChange={(e) => setPack(e.target.value)}>{PACKS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</ResponsiveSelect>

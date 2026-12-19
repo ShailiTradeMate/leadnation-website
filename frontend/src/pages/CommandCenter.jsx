@@ -187,7 +187,7 @@ export default function CommandCenter() {
     localStorage.removeItem(PENDING_KEY);
     const s = loadSaved();
     if (!s) return;
-    P.update({ containerLoad: buildLoad(s) }, "Container plan added from Fill My Container");
+    P.update({ containerLoad: buildLoad(s), ...(!cur.hs && s.products[0]?.hs ? { hs: s.products[0].hs } : {}) }, "Container plan added from Fill My Container");
     toast.success("Your container plan is added to this project");
     setModule("costing");
   }, [cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -667,7 +667,7 @@ function Buyers({ P, cur, setModule }) {
 
 function ContainerStep({ P, cur, setModule }) {
   const saved = cur.containerLoad?.state;
-  const initial = saved ? { ...saved, products: saved.products.map((p, i) => (i === 0 && !p.name?.trim() ? { ...p, name: cur.product || "" } : p)) } : stateFromProject(cur);
+  const initial = saved ? { ...saved, products: saved.products.map((p, i) => (i === 0 && !p.name?.trim() ? { ...p, name: cur.product || "", hs: cur.hs || "" } : p)) } : stateFromProject(cur);
   const unit = (UNITS.find(([v]) => v === cur.unit) || [0, cur.unit])[1];
   const facts = [["Product", cur.product], ["HS code", cur.hs || cur.lastQuote?.hsCode || "Not picked yet"], ["Route", cur.summary?.origin && `${cur.summary.origin} → ${cur.summary.destination}`],
     ["Quantity", cur.quantity && `${cur.quantity} ${unit}`], ["Incoterm", cur.incoterm], ["Port of loading", cur.loadingPort], ["Destination port", cur.destinationPort]].filter(([, v]) => v);
@@ -680,7 +680,7 @@ function ContainerStep({ P, cur, setModule }) {
         </div>
       </div>
       <FillMyContainer initial={initial} productHint={cur.product || ""} currency={cur.transactionCurrency || ""}
-        onChange={(s) => P.update({ containerLoad: buildLoad(s) })}
+        onChange={(s) => P.update({ containerLoad: buildLoad(s), ...(!cur.hs && s.products[0]?.hs ? { hs: s.products[0].hs } : {}) })}
         doneLabel="Next: Create documents" onDone={(s) => { P.update({ containerLoad: buildLoad(s) }, "Container plan saved"); setModule("reports"); }} />
       <div className="flex justify-end"><button type="button" data-testid="cc-container-skip" onClick={() => setModule("reports")} className="text-xs text-slate-400 hover:text-cyan-200 transition-colors">Skip this step</button></div>
     </>

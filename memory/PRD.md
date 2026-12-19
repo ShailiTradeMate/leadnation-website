@@ -395,3 +395,9 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Added tap-only camera presets (Angle / Side / Top / End) for desktop and mobile; mobile scene height 250px -> 320px.
 - Files: `frontend/src/components/container/ContainerScene.jsx`, `frontend/src/components/container/FillMyContainer.jsx`.
 - Verified at 390x780 with coarse-pointer emulation: pill shows, drag rotates, presets work, tank liquid renders.
+
+## 2026-12-19 — Fill My Container: product name / HS code auto-suggest
+- New `components/container/ProductNameInput.jsx`: typing a product name or HS digits calls `/api/trade-intel/hs-search` and lists matching HS codes with names; picking one fills the name and stores `hs` on that product (chip `fmc-hs`, removable). Typing again clears the HS code.
+- Shared component, so it is live in both `/tools/fill-my-container` and the Command Center container step.
+- `buildLoad` now saves `hs` per product in `containerLoad.products`; `stateFromProject` seeds product 1 with the project HS code; if the project has no HS code, the one picked for product 1 is saved to the project (`hs`).
+- Tested: standalone tool at 390px (name search, code search, pick, saved state). Command Center step not browser-tested.
