@@ -144,7 +144,7 @@ export function FillMyContainer({ initial, productHint = "", currency = "", onCh
       </div>
 
       <div className="contents lg:block lg:space-y-4 lg:sticky lg:top-24 lg:order-2">
-        <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-[#050b1a] h-[250px] sm:h-[440px] order-1">
+        <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-[#050b1a] h-[320px] sm:h-[440px] order-1">
           <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-slate-500">Loading your ship…</div>}>
             {sceneResult && <ContainerScene result={sceneResult} />}
           </Suspense>

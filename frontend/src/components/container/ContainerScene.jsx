@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Cube, HandGrabbing, X } from "@phosphor-icons/react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { COLORS } from "@/lib/containerFill";
@@ -29,6 +30,7 @@ function buildShip() {
 }
 
 const EDGE = { box: 0x38bdf8, reefer: 0xe2e8f0, opentop: 0xfbbf24, flat: 0xfb923c, tank: 0x38bdf8 };
+const VIEWS = [["Angle", [0.55, 0.42, 0.78]], ["Side", [0.02, 0.22, 1]], ["Top", [0.18, 0.95, 0.3]], ["End", [1, 0.3, 0.1]]];
 function buildContainer(c) {
   const g = new THREE.Group();
   const L = c.L / 2, W = c.W / 2, H = c.H, col = EDGE[c.kind];
@@ -64,6 +66,11 @@ const liquidLevel = (frac, r) => { // height of liquid in a lying cylinder for a
 export default function ContainerScene({ result }) {
   const host = useRef(null), api = useRef(null);
   const [failed, setFailed] = useState(false);
+  const [touchOn, setTouchOn] = useState(false);
+  const [hint, setHint] = useState(false);
+  const coarse = useMemo(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches, []);
+  const toggle = (on) => { setTouchOn(on); api.current?.setTouch(on); if (on) { setHint(true); setTimeout(() => setHint(false), 4000); } };
+  const setView = (dir) => api.current?.view(dir);
 
   useEffect(() => {
     let renderer;
@@ -82,9 +89,12 @@ export default function ContainerScene({ result }) {
     const ship = new THREE.Group(); ship.add(buildShip()); scene.add(ship);
     const slot = new THREE.Group(); slot.position.y = DECK; ship.add(slot);
     const controls = new OrbitControls(camera, renderer.domElement);
-    Object.assign(controls, { enablePan: false, enableZoom: false, enableDamping: true, maxPolarAngle: Math.PI / 2.15, minPolarAngle: 0.5 });
-    if (window.matchMedia("(pointer: coarse)").matches) { controls.enabled = false; renderer.domElement.style.touchAction = "pan-y"; }
-    const state = { anim: null, tank: null, cam: null };
+    Object.assign(controls, { enablePan: false, enableZoom: false, enableDamping: true, maxPolarAngle: Math.PI / 2.15, minPolarAngle: 0.45 });
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    controls.autoRotateSpeed = 0.55;
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    if (coarse) { controls.enabled = false; controls.autoRotate = true; renderer.domElement.style.touchAction = "pan-y"; }
+    const state = { anim: null, tank: null, cam: null, dist: 20, target: new THREE.Vector3() };
     const resize = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); };
     const ro = new ResizeObserver(resize); ro.observe(el); resize();
 
@@ -114,7 +124,19 @@ export default function ContainerScene({ result }) {
       controls.update(); renderer.render(scene, camera);
     };
     tick();
-    api.current = { slot, state, camera, controls };
+    api.current = {
+      slot, state, camera, controls, coarse,
+      setTouch(on) {
+        controls.enabled = on;
+        controls.enableZoom = on;
+        controls.autoRotate = !on;
+        renderer.domElement.style.touchAction = on ? "none" : "pan-y";
+      },
+      view(dir) {
+        const d = new THREE.Vector3(...dir).normalize().multiplyScalar(state.dist);
+        state.cam = { pos: state.target.clone().add(d), target: state.target.clone() };
+      },
+    };
     return () => { cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); renderer.dispose(); el.removeChild(renderer.domElement); api.current = null; };
   }, []);
 
@@ -129,6 +151,10 @@ export default function ContainerScene({ result }) {
       const cargo = new THREE.Group(); cargo.name = "cargo"; slot.add(cargo);
       const far = Math.max(1, 1.3 / a.camera.aspect);
       state.cam = { pos: new THREE.Vector3(6 + c.L * 0.25, 4.6 + c.L * 0.12, 9.5 + c.L * 0.85).multiplyScalar(far), target: new THREE.Vector3(0, c.H * 0.4, 0) };
+      state.target.copy(state.cam.target);
+      state.dist = state.cam.pos.distanceTo(state.cam.target);
+      a.controls.minDistance = state.dist * 0.45;
+      a.controls.maxDistance = state.dist * 1.8;
       if (!slot.userData.placed) { slot.userData.placed = true; a.camera.position.copy(state.cam.pos).multiplyScalar(1.5); a.controls.target.copy(state.cam.target); }
     }
     const cargo = slot.getObjectByName("cargo"); cargo.clear(); state.tank = null; state.anim = null;
@@ -166,5 +192,36 @@ export default function ContainerScene({ result }) {
   }, [cid, sig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (failed) return <div className="h-full grid place-items-center text-sm text-slate-400 p-6 text-center" data-testid="fmc-scene-fallback">The 3D view is not available on this device. The numbers below are still correct.</div>;
-  return <div ref={host} className="absolute inset-0 cursor-grab active:cursor-grabbing" data-testid="fmc-scene" />;
+  return (
+    <>
+      <div ref={host} className="absolute inset-0 cursor-grab active:cursor-grabbing" data-testid="fmc-scene" />
+      {coarse && !touchOn && (
+        <button type="button" onClick={() => toggle(true)} data-testid="fmc-scene-touch-on"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[12px] font-semibold text-slate-900 bg-cyan-300 px-4 py-2 rounded-full inline-flex items-center gap-1.5 shadow-lg active:scale-95 transition-transform">
+          <Cube size={15} weight="fill" /> Tap to turn it in 3D
+        </button>
+      )}
+      {coarse && touchOn && (
+        <button type="button" onClick={() => toggle(false)} data-testid="fmc-scene-touch-off"
+          className="absolute top-3 right-3 text-[11px] font-semibold text-slate-900 bg-white/90 px-3 py-1.5 rounded-full inline-flex items-center gap-1 active:scale-95 transition-transform">
+          <X size={13} weight="bold" /> Done
+        </button>
+      )}
+      {(!coarse || touchOn) && (
+        <div className={`absolute left-3 ${coarse ? "bottom-12" : "bottom-3"} flex gap-1.5`} data-testid="fmc-views">
+          {VIEWS.map(([label, dir]) => (
+            <button key={label} type="button" onClick={() => setView(dir)} data-testid={`fmc-view-${label.toLowerCase()}`}
+              className="text-[11px] text-cyan-100 bg-black/45 backdrop-blur border border-white/10 px-2.5 py-1 rounded-full hover:bg-black/70 active:scale-95 transition-all">
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {coarse && touchOn && hint && (
+        <div className="absolute bottom-3 right-3 text-[11px] text-slate-200 bg-black/55 backdrop-blur px-3 py-1 rounded-full inline-flex items-center gap-1.5 pointer-events-none whitespace-nowrap">
+          <HandGrabbing size={13} /> Drag to turn · pinch to zoom
+        </div>
+      )}
+    </>
+  );
 }

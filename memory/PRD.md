@@ -388,3 +388,10 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - "Request introduction" and "Watch for changes" buttons removed from BuyerProfile.jsx; single "Save in account" button (GET/POST/DELETE /api/buyers/{geid}/save → `saved_buyers`, shown in Account → Saved Buyers with a link to the profile). 401 for guests, 402 without an active plan (admins bypass) → inline "See plans". Old watch/claim endpoints and ClaimModal left in code, unused.
 - Source Reliability tile permanently highlighted (amber border + `reliability-glow` pulse).
 - Verified by API as main admin (save/list/unsave) and guest (401). 402 path for a signed-in non-subscriber and the button clicks in the browser not exercised (no non-subscriber test login).
+
+## 2026-12-19 — Fill My Container: mobile 3D view fixed
+- On touch devices the 3D scene was frozen (OrbitControls disabled to keep page scroll), so users could never turn the container.
+- Now: the scene auto-rotates slowly when idle, a "Tap to turn it in 3D" pill enables one-finger rotate + pinch zoom (page scroll suspended), "Done" returns to scroll mode.
+- Added tap-only camera presets (Angle / Side / Top / End) for desktop and mobile; mobile scene height 250px -> 320px.
+- Files: `frontend/src/components/container/ContainerScene.jsx`, `frontend/src/components/container/FillMyContainer.jsx`.
+- Verified at 390x780 with coarse-pointer emulation: pill shows, drag rotates, presets work, tank liquid renders.
