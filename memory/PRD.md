@@ -383,3 +383,8 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 ## 2026-12-14 — Freight quotes + project auto-fill in Fill My Container
 - Optional freight quote inputs per container size (state.rates); `freightTip()` compares total cost for a typed order (multi-container via `containersNeeded`) or cost per package when filling to max. Falls back to size tip when no quotes.
 - Command Center step: "Taken from your project" strip (product, HS, route, quantity, Incoterm, ports); first product prefilled via `stateFromProject()` (name, pack type + quantity when the project unit is carton/box/bag/pallet, 40ft when unit is fcl40); project currency shown on quotes. Tools page stays manual.
+
+## 2026-12-19 — Buyer profile: Save in account
+- "Request introduction" and "Watch for changes" buttons removed from BuyerProfile.jsx; single "Save in account" button (GET/POST/DELETE /api/buyers/{geid}/save → `saved_buyers`, shown in Account → Saved Buyers with a link to the profile). 401 for guests, 402 without an active plan (admins bypass) → inline "See plans". Old watch/claim endpoints and ClaimModal left in code, unused.
+- Source Reliability tile permanently highlighted (amber border + `reliability-glow` pulse).
+- Verified by API as main admin (save/list/unsave) and guest (401). 402 path for a signed-in non-subscriber and the button clicks in the browser not exercised (no non-subscriber test login).

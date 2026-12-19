@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import SEO from "@/components/SEO";
 import { TrustBadge } from "@/components/BuyerCard";
-import { fetchBuyer, claimBuyer, watchBuyer, unwatchBuyer, revealBuyerContact, TRUST_COLORS } from "@/lib/vbieApi";
+import { fetchBuyer, claimBuyer, saveBuyer, unsaveBuyer, savedBuyerStatus, revealBuyerContact, TRUST_COLORS } from "@/lib/vbieApi";
 import { mapSourceName } from "@/lib/sourceCategories";
 import BuyerDataNotice from "@/components/BuyerDataNotice";
 import { useAuth } from "@/lib/AuthContext";
@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import {
   ShieldCheck, MapPin, Package, Buildings, ArrowLeft, LinkSimple,
   CheckCircle, FileText, Handshake, Sparkle, Lock, Crown, Warning,
-  Gauge, Clock, Stack, Certificate, Fingerprint, BellSimple,
+  Gauge, Clock, Stack, Certificate, Fingerprint, BookmarkSimple, LockKey,
   EnvelopeSimple, Phone, Globe, IdentificationCard, AddressBook,
 } from "@phosphor-icons/react";
 
@@ -64,10 +64,7 @@ export default function BuyerProfile() {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <button data-testid="buyer-claim-btn" onClick={() => setShowClaim(true)} className="btn-primary">
-              <Handshake size={15} weight="bold" /> Request introduction
-            </button>
-            <WatchButton geid={geid} />
+            <SaveButton geid={geid} />
           </div>
         </div>
 
@@ -155,25 +152,40 @@ export default function BuyerProfile() {
   );
 }
 
-function WatchButton({ geid }) {
+function SaveButton({ geid }) {
   const { isAuthed } = useAuth();
-  const [watching, setWatching] = useState(false);
+  const nav = useNavigate();
+  const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [needPlan, setNeedPlan] = useState(false);
+  useEffect(() => { if (isAuthed) savedBuyerStatus(geid).then((r) => setSaved(!!r.saved)).catch(() => {}); }, [geid, isAuthed]);
   const toggle = async () => {
-    if (!isAuthed) { toast.error("Sign in to watch this buyer for change alerts"); return; }
+    if (!isAuthed) { toast.error("Sign in to save this buyer"); nav("/login"); return; }
     setBusy(true);
     try {
-      if (watching) { await unwatchBuyer(geid); setWatching(false); toast.success("Removed from watchlist"); }
-      else { await watchBuyer(geid); setWatching(true); toast.success("You'll be alerted when this buyer changes"); }
-    } catch { toast.error("Could not update watchlist"); }
+      if (saved) { await unsaveBuyer(geid); setSaved(false); toast.success("Removed from your account"); }
+      else { await saveBuyer(geid); setSaved(true); toast.success("Saved in your account"); }
+    } catch (e) {
+      if (e?.response?.status === 402) setNeedPlan(true);
+      else toast.error("Could not save this buyer. Please try again.");
+    }
     setBusy(false);
   };
   return (
-    <button data-testid="buyer-watch-btn" onClick={toggle} disabled={busy}
-      className="btn-ghost inline-flex items-center gap-1.5">
-      <BellSimple size={15} weight={watching ? "fill" : "bold"} className={watching ? "text-cyan-300" : ""} />
-      {watching ? "Watching" : "Watch for changes"}
-    </button>
+    <>
+      <button data-testid="buyer-save-btn" onClick={toggle} disabled={busy} className={saved ? "btn-ghost" : "btn-primary"}>
+        <BookmarkSimple size={15} weight={saved ? "fill" : "bold"} className={saved ? "text-cyan-300" : ""} />
+        {saved ? "Saved in account" : "Save in account"}
+      </button>
+      {saved && <Link to="/account?tab=buyers" data-testid="buyer-saved-link" className="text-xs text-cyan-300 underline underline-offset-2 self-center">View saved buyers</Link>}
+      {needPlan && (
+        <div data-testid="buyer-save-plan" className="w-full rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-sm flex items-center gap-3 flex-wrap">
+          <LockKey size={16} className="text-cyan-300 shrink-0" />
+          <span className="flex-1 min-w-[200px]">Saving buyers needs a monthly or annual plan.</span>
+          <Link to="/pricing" data-testid="buyer-save-pricing" className="btn-primary !py-2 !px-4 text-xs">See plans</Link>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -270,7 +282,7 @@ function IntelligencePanel({ intel, sources }) {
 
       <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
         {metrics.map((m, i) => (
-          <div key={m.label} data-testid={`intel-metric-${i}`} className="rounded-2xl border border-white/8 bg-white/[0.03] p-4">
+          <div key={m.label} data-testid={`intel-metric-${i}`} className={`rounded-2xl border p-4 ${m.tone === "amber" ? "border-amber-300/60 bg-amber-400/10 reliability-glow" : "border-white/8 bg-white/[0.03]"}`}>
             <div className="flex items-center gap-1.5 text-[10px] font-mono-display uppercase tracking-widest text-slate-400">
               <m.icon size={13} weight="fill" className={toneMap[m.tone]} /> {m.label}
             </div>
@@ -350,7 +362,7 @@ function PaywallGate({ reason, buyer }) {
             : "Activate a plan to reveal this buyer's verified contact details (email & phone), trust breakdown, products and trade corridors."}
         </p>
         <ul className="mt-4 space-y-2 text-sm text-slate-300">
-          {["Verified contact details (email & phone)", "Explainable trust score breakdown", "Products, HS families & corridors", "Request a warm introduction"].map((t) => (
+          {["Verified contact details (email & phone)", "Explainable trust score breakdown", "Products, HS families & corridors", "Save buyers in your account"].map((t) => (
             <li key={t} className="flex items-center gap-2"><CheckCircle size={15} weight="fill" className="text-emerald-300" /> {t}</li>
           ))}
         </ul>

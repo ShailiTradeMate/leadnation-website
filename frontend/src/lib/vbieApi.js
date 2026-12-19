@@ -16,6 +16,9 @@ export const revealBuyerContact = (geid) => api.post(`/buyers/${geid}/contact`).
 // Watchlist — subscribers get change alerts on buyers they watch.
 export const watchBuyer = (geid) => api.post(`/buyers/${geid}/watch`).then((r) => r.data);
 export const unwatchBuyer = (geid) => api.delete(`/buyers/${geid}/watch`).then((r) => r.data);
+export const savedBuyerStatus = (geid) => api.get(`/buyers/${geid}/save`).then((r) => r.data);
+export const saveBuyer = (geid) => api.post(`/buyers/${geid}/save`).then((r) => r.data);
+export const unsaveBuyer = (geid) => api.delete(`/buyers/${geid}/save`).then((r) => r.data);
 export const fetchWatchlist = () => api.get("/buyers/watchlist").then((r) => r.data);
 
 // Recurring Intelligence Engine (admin).

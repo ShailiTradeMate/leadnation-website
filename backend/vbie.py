@@ -434,6 +434,44 @@ async def claim_buyer(geid: str, body: BuyerClaim, request: Request):
     return {"ok": True, "claim_id": str(res.inserted_id)}
 
 
+@router.get("/{geid}/save")
+async def buyer_saved(geid: str, authorization: Optional[str] = Header(default=None)):
+    claims = verify_token(_bearer(authorization)) if authorization else None
+    if not claims:
+        return {"saved": False}
+    return {"saved": bool(await db.saved_buyers.find_one({"_id": f"{claims['uid']}:{geid}"}, {"_id": 1}))}
+
+
+@router.post("/{geid}/save")
+async def save_buyer(geid: str, authorization: Optional[str] = Header(default=None)):
+    """Save a buyer to the user's account (paid plan only)."""
+    ent = await _entitlement(authorization)
+    if not ent["authed"]:
+        raise HTTPException(status_code=401, detail="Sign in to save this buyer")
+    if not ent["entitled"]:
+        raise HTTPException(status_code=402, detail="A monthly or annual plan is needed to save buyers")
+    e = await db.entities.find_one({**entity_query(geid), "status": "active"})
+    if not e or not has_full_contact(e):
+        raise HTTPException(status_code=404, detail="Buyer not found")
+    uid = verify_token(_bearer(authorization))["uid"]
+    card = _card(e)
+    bid = f"{uid}:{geid}"
+    await db.saved_buyers.update_one({"_id": bid}, {"$set": {
+        "id": bid, "owner": uid, "geid": geid, "name": card.get("display_name") or card.get("legal_name") or "",
+        "country": card.get("country_name") or card.get("country") or "", "product": card.get("sector") or "",
+        "contact": "", "notes": ""}, "$setOnInsert": {"createdAt": _now().isoformat()}}, upsert=True)
+    return {"ok": True, "saved": True}
+
+
+@router.delete("/{geid}/save")
+async def unsave_buyer(geid: str, authorization: Optional[str] = Header(default=None)):
+    claims = verify_token(_bearer(authorization)) if authorization else None
+    if not claims:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    await db.saved_buyers.delete_one({"_id": f"{claims['uid']}:{geid}"})
+    return {"ok": True, "saved": False}
+
+
 @router.post("/{geid}/watch")
 async def watch_buyer(geid: str, authorization: Optional[str] = Header(default=None)):
     """Add a buyer to the user's watchlist to receive change alerts."""

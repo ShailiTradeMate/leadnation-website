@@ -291,7 +291,7 @@ function BuyersTab({ buyers, reload }) {
       </div>
       {buyers.length ? buyers.map((b) => (
         <div key={b.id} className="glass rounded-2xl px-4 py-3 mb-2 flex items-center gap-3 text-sm" data-testid={`account-buyer-${b.id}`}>
-          <UsersThree size={16} className="text-cyan-300" /><span className="flex-1 font-medium">{b.name}</span><span className="text-slate-400 text-xs">{b.country} · {b.product}</span>
+          <UsersThree size={16} className="text-cyan-300" />{b.geid ? <Link to={`/buyers/${b.geid}`} className="flex-1 font-medium hover:text-cyan-300 transition-colors">{b.name}</Link> : <span className="flex-1 font-medium">{b.name}</span>}<span className="text-slate-400 text-xs">{b.country} · {b.product}</span>
           <button onClick={async () => { await api.delete(`/account/buyers/${b.id}`, hdrs()); reload(); }} className="text-slate-500 hover:text-rose-400"><Trash size={14} /></button>
         </div>
       )) : <Empty msg="No saved buyers yet." />}
