@@ -392,6 +392,29 @@ async def _alert_loop():
 
 
 # ---------------- Video streaming (chunked objects, Range support) ----------------
+CACHE_MAX = 300 * 1024 * 1024
+
+
+def _prune_cache():
+    files = []
+    for root, _d, names in os.walk(CACHE_DIR):
+        for n in names:
+            try:
+                st = os.stat(os.path.join(root, n))
+                files.append((st.st_atime, st.st_size, os.path.join(root, n)))
+            except OSError:
+                pass
+    total = sum(f[1] for f in files)
+    for _at, size, path in sorted(files):
+        if total <= CACHE_MAX:
+            break
+        try:
+            os.remove(path)
+            total -= size
+        except OSError:
+            pass
+
+
 def _chunk_bytes(vid, i):
     path = os.path.join(CACHE_DIR, vid, str(i))
     if os.path.exists(path):
@@ -403,6 +426,7 @@ def _chunk_bytes(vid, i):
     with open(tmp, "wb") as f:
         f.write(data)
     os.replace(tmp, path)
+    _prune_cache()
     return data
 
 

@@ -2,6 +2,9 @@
 import asyncio
 import logging
 
+import memwatch
+memwatch.tune()
+
 from fastapi import APIRouter, FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
@@ -42,6 +45,8 @@ for mod in (reference, engines, search, leads, trade_tools, ai, content, service
 api_router.include_router(trade_docs.router)
 api_router.include_router(academy.router)
 api_router.include_router(academy.admin)
+from core import require_admin as _require_admin
+api_router.include_router(memwatch.make_router(_require_admin))
 api_router.include_router(brain_router)
 api_router.include_router(brain_explore_router)
 api_router.include_router(admin_approvals.router)
@@ -79,6 +84,7 @@ async def _startup():
     """Only what requests need immediately; seeding, engines and schedulers run in the
     background so the pod answers health probes within seconds of boot."""
     init_firebase()
+    memwatch.start()
     asyncio.create_task(_deferred_startup())
 
 

@@ -426,3 +426,9 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - `projects._owner` (shared by projects, saved buyers, trade docs, simulation, events, decision engine): a guest `X-Trade-Session` must be a browser-generated UUID / `g-<timestamp>` id, otherwise 401. A user's UID can no longer be passed as a guest session. Verified by curl (401 vs 200).
 - Academy: a part without a video stays locked (state, lesson open and complete endpoints); parts list shows "video coming soon". Exam therefore opens only once every active part has a video and is done. After passing, all parts stay open.
 - Production memory at 86%: deployer debug run requested (RCA pending). Preview backend idles at ~140 MB.
+
+## 2026-12-20 — Production memory (86% of 1 Gi) work
+- Deployer RCA: no OOM/restarts, flat; 2 Gi hard limit. Preview measurement: imports 130 MB, +130 MB after first LLM call (litellm, already lazy), ~275 MB steady; the remaining gap to ~880 MB in prod could not be reproduced in preview.
+- Added `memwatch.py`: glibc tuning at boot (2 arenas, trim/mmap thresholds), gc + malloc_trim every 5 min, admin-only `GET /api/admin/memory` (RSS, cgroup breakdown, heavy modules, video cache size) and `POST /api/admin/memory/trim`.
+- Academy video chunk cache in /tmp capped at 300 MB (oldest evicted).
+- No data, routes or SEO output changed. Needs redeploy; then read `/api/admin/memory` on production to confirm or locate the rest.
