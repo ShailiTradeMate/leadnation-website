@@ -421,3 +421,8 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Admin portal -> Academy tab: edit parts/notes/videos, exam questions, stats. Storage reminder email to admin once users >= 500 (checked every 6 h).
 - Tested: testing agent iteration 3 + curl. Fixed after review: pass mark no longer rounds up, blank-option answer remap, Mark-as-done error keeps the player, storage reminder now scheduled.
 - Open: parts without a video can be completed by reading for 3 min; guest session id equal to a user's UID can read that user's projects/saved buyers (projects.py, monetize.py); other review findings in `.emergent/testing/reports/iteration_3/run-report.json`.
+
+## 2026-12-20 — Data access lock + video required
+- `projects._owner` (shared by projects, saved buyers, trade docs, simulation, events, decision engine): a guest `X-Trade-Session` must be a browser-generated UUID / `g-<timestamp>` id, otherwise 401. A user's UID can no longer be passed as a guest session. Verified by curl (401 vs 200).
+- Academy: a part without a video stays locked (state, lesson open and complete endpoints); parts list shows "video coming soon". Exam therefore opens only once every active part has a video and is done. After passing, all parts stay open.
+- Production memory at 86%: deployer debug run requested (RCA pending). Preview backend idles at ~140 MB.

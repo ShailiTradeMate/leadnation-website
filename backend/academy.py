@@ -119,7 +119,7 @@ def _state(lessons, prog):
         if les["id"] in prog.get("done", {}):
             out[les["id"]] = "done"
         elif prog.get("passed") or not opened:
-            out[les["id"]] = "open"
+            out[les["id"]] = "open" if les.get("video") or prog.get("passed") else "locked"
             opened = True
         else:
             out[les["id"]] = "locked"
@@ -185,7 +185,7 @@ async def _open_lesson(lid, uid):
     prog = await _progress(uid)
     st = _state(lessons, prog)[lid]
     if st == "locked":
-        raise HTTPException(403, "Finish the earlier parts first.")
+        raise HTTPException(403, "Finish the earlier parts first." if les.get("video") else "The video for this part is being added. It will open as soon as it is ready.")
     return les, lessons, prog, st
 
 
@@ -207,6 +207,8 @@ async def lesson(lid: str, claims: dict = Depends(_learner)):
 @router.post("/lessons/{lid}/complete")
 async def complete(lid: str, claims: dict = Depends(_learner)):
     _les, _l, prog, st = await _open_lesson(lid, claims["uid"])
+    if st != "done" and not _les.get("video"):
+        raise HTTPException(400, "This part can be marked as done after its video is added.")
     if st != "done":
         started = prog.get("started", {}).get(lid)
         if not started or (_now() - datetime.fromisoformat(started)).total_seconds() < MIN_SECONDS - 5:

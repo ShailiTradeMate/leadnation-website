@@ -8,6 +8,7 @@ account (POST /projects/merge), exactly like Notion/Figma/Canva.
 Stored in the LOCAL content DB (collection `trade_projects`) — this is website
 content keyed by owner, NOT identity (identity stays on the shared DO backend).
 """
+import re
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -43,14 +44,19 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+_GUEST_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|g-\d{10,}(-[a-z0-9]+)?")
+
+
 def _owner(authorization: Optional[str], session: Optional[str]):
     """Return (owner_id, owner_type). Signed-in UID wins; else guest session UUID."""
     token = _bearer(authorization)
     claims = verify_token(token) if token else None
     if claims and claims.get("uid"):
         return claims["uid"], "uid"
-    if session:
+    if session and _GUEST_RE.fullmatch(session):
         return session, "guest"
+    if session:
+        raise HTTPException(status_code=401, detail="Please sign in to continue.")
     raise HTTPException(status_code=400, detail="Missing X-Trade-Session for guest, or sign in.")
 
 

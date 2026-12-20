@@ -27,14 +27,15 @@ export function LearnCourse({ course, me, isAuthed, reload, goExam }) {
 
   useEffect(() => {
     if (!access || current || !parts.length) return;
-    const open = parts.find((p) => state[p.id] === "open") || parts[0];
-    setCurrent(open.id);
+    const open = parts.find((p) => state[p.id] === "open") || [...parts].reverse().find((p) => state[p.id] === "done");
+    if (open) setCurrent(open.id);
   }, [access, parts, state, current]);
 
   return (
     <section className="max-w-7xl mx-auto px-6 sm:px-10" data-testid="academy-learn">
       <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] gap-6 items-start">
         <div className="min-w-0">
+          {access && !current && parts.length > 0 && <div className="glass rounded-3xl p-8 text-sm text-slate-300" data-testid="academy-video-pending">The video for the next part is being added. It will open here as soon as it is ready.</div>}
           {access ? (current && <LessonPlayer key={current} lessonId={current} onDone={reload} onNext={(id) => (id ? setCurrent(id) : goExam())} />) : <Gate isAuthed={isAuthed} />}
         </div>
         <aside className="glass rounded-3xl p-4 lg:sticky lg:top-24" data-testid="academy-parts">
@@ -54,7 +55,7 @@ export function LearnCourse({ course, me, isAuthed, reload, goExam }) {
                     <span className="pt-0.5 shrink-0">
                       {st === "done" ? <CheckCircle size={16} weight="fill" className="text-emerald-300" /> : locked ? <LockKey size={16} /> : <PlayCircle size={16} weight="fill" className="text-cyan-300" />}
                     </span>
-                    <span className="flex-1"><span className="text-[11px] font-mono-display text-slate-500 block">Part {p.n}</span>{p.title}</span>
+                    <span className="flex-1"><span className="text-[11px] font-mono-display text-slate-500 block">Part {p.n}{!p.hasVideo && " · video coming soon"}</span>{p.title}</span>
                   </button>
                 </li>
               );
