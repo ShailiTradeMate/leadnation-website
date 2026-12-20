@@ -432,3 +432,6 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Added `memwatch.py`: glibc tuning at boot (2 arenas, trim/mmap thresholds), gc + malloc_trim every 5 min, admin-only `GET /api/admin/memory` (RSS, cgroup breakdown, heavy modules, video cache size) and `POST /api/admin/memory/trim`.
 - Academy video chunk cache in /tmp capped at 300 MB (oldest evicted).
 - No data, routes or SEO output changed. Needs redeploy; then read `/api/admin/memory` on production to confirm or locate the rest.
+
+## 2026-12-20 — Mobile view audit
+- Scanned 44 public routes, signed-in pages and all 21 admin tabs at 360px (preview) plus 4 pages on vametra.com: viewport meta correct, no horizontal overflow anywhere except the admin Dashboard sub-admin row (fixed: row now wraps). "Opens in desktop mode" not reproducible; likely the phone browser's Desktop site setting. Waiting for user's screenshot/device details.

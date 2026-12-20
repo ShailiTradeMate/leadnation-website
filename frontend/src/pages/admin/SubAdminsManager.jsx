@@ -63,7 +63,7 @@ export default function SubAdminsManager() {
 
       <div className="mt-5 grid md:grid-cols-2 gap-2">
         {subs.map((s) => (
-          <div key={s.id} data-testid={`subadmin-row-${s.id}`} className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10">
+          <div key={s.id} data-testid={`subadmin-row-${s.id}`} className="flex items-center justify-between flex-wrap gap-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-sm font-medium">{s.name}</span>
@@ -72,7 +72,7 @@ export default function SubAdminsManager() {
               </div>
               <div className="text-xs text-slate-400 truncate">{s.email} · {s.service_requests_open ?? 0} open request{s.service_requests_open === 1 ? "" : "s"}</div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 flex-wrap">
               <select data-testid={`subadmin-setcat-${s.id}`} value={s.category || ""} disabled={busy === s.id} onChange={(e) => patch(s, { category: e.target.value }, `${s.name} is now ${e.target.value}`)}
                 className="glass rounded-lg px-2 py-1 text-xs bg-transparent">
                 <option value="" disabled className="bg-[#0a0f24]">Set category</option>
