@@ -435,3 +435,6 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 
 ## 2026-12-20 — Mobile view audit
 - Scanned 44 public routes, signed-in pages and all 21 admin tabs at 360px (preview) plus 4 pages on vametra.com: viewport meta correct, no horizontal overflow anywhere except the admin Dashboard sub-admin row (fixed: row now wraps). "Opens in desktop mode" not reproducible; likely the phone browser's Desktop site setting. Waiting for user's screenshot/device details.
+
+## 2026-12-21 — Samsung Internet dark mode dimming brand text
+- Screenshot from Samsung Internet (dark mode on) showed the "VAMETRA AI" wordmark, gradient headline text and primary button darkened by the browser's forced dark mode. Added `<meta name="color-scheme" content="dark">` and `:root { color-scheme: dark; }` so browsers treat the site as already dark. Not verifiable in the test browser; needs redeploy and a check on the user's phone.

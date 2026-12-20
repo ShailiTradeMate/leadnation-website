@@ -64,6 +64,8 @@ html, body, #root {
   min-height: 100%;
 }
 
+:root { color-scheme: dark; }
+
 body {
   margin: 0;
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
