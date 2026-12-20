@@ -84,6 +84,7 @@ async def seed():
         e = _entry("learning", f"import-export-course-part-{i + 1}", t, s, ["learning", "academy", "import export course"], {"part": i + 1, "to": "/academy"})
         await KB.replace_one({"id": e["id"]}, e, upsert=True)
     asyncio.create_task(_fill_bodies())
+    asyncio.create_task(_alert_loop())
 
 
 # ---------------- Access ----------------
@@ -267,7 +268,7 @@ async def submit(body: ExamIn, claims: dict = Depends(_learner)):
                        "yours": mine, "answer": q["answer"], "correct": ok, "explanation": q.get("explanation", "")})
     correct = sum(1 for r in review if r["correct"])
     score = round(correct * 100 / len(qs))
-    passed = score >= PASS_PCT
+    passed = correct * 100 >= PASS_PCT * len(qs)
     uid = claims["uid"]
     await PROG.update_one({"_id": uid}, {
         "$push": {"attempts": {"at": _now().isoformat(), "score": score, "passed": passed}},
@@ -380,6 +381,12 @@ async def _storage_alert():
             await META.insert_one({"_id": "storage_alert", "at": _now().isoformat(), "stats": s})
     except Exception as exc:
         logging.warning("academy storage alert failed: %s", exc)
+
+
+async def _alert_loop():
+    while True:
+        await _storage_alert()
+        await asyncio.sleep(6 * 3600)
 
 
 # ---------------- Video streaming (chunked objects, Range support) ----------------
@@ -548,11 +555,13 @@ class QuestionIn(BaseModel):
 
 
 def _q_doc(body: QuestionIn):
-    opts = [o.strip() for o in body.options if o and o.strip()]
-    if not body.question.strip() or len(opts) < 2 or not 0 <= body.answer < len(opts):
-        raise HTTPException(400, "A question needs its text, at least 2 options and a correct answer.")
+    kept = [(i, o.strip()) for i, o in enumerate(body.options) if o and o.strip()]
+    opts = [o for _, o in kept]
+    answer = next((n for n, (i, _) in enumerate(kept) if i == body.answer), None)
+    if not body.question.strip() or len(opts) < 2 or answer is None:
+        raise HTTPException(400, "A question needs its text, at least 2 options and a correct answer that is not blank.")
     return {"category": body.category.strip() or "General", "question": body.question.strip(), "options": opts,
-            "answer": body.answer, "explanation": body.explanation.strip(), "active": body.active}
+            "answer": answer, "explanation": body.explanation.strip(), "active": body.active}
 
 
 @admin.post("/questions")

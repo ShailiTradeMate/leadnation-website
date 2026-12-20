@@ -31,7 +31,7 @@ function AskBrain({ lessonId }) {
 }
 
 export function LessonPlayer({ lessonId, onDone, onNext }) {
-  const [les, setLes] = useState(null), [err, setErr] = useState(""), [watched, setWatched] = useState(0), [saving, setSaving] = useState(false);
+  const [les, setLes] = useState(null), [err, setErr] = useState(""), [watched, setWatched] = useState(0), [saving, setSaving] = useState(false), [saveErr, setSaveErr] = useState("");
   useEffect(() => {
     let dead = false;
     setLes(null); setErr(""); setWatched(0);
@@ -45,9 +45,9 @@ export function LessonPlayer({ lessonId, onDone, onNext }) {
 
   const left = Math.max(0, les.minSeconds - watched);
   const markDone = async () => {
-    setSaving(true); setErr("");
+    setSaving(true); setSaveErr("");
     try { await api.post(`/academy/lessons/${lessonId}/complete`); setLes({ ...les, done: true }); onDone(); }
-    catch (x) { setErr(x.response?.data?.detail || "Could not save. Please try again."); setSaving(false); return; }
+    catch (x) { setSaveErr(x.response?.data?.detail || "Could not save. Please try again."); setSaving(false); return; }
     setSaving(false);
   };
 
@@ -72,6 +72,7 @@ export function LessonPlayer({ lessonId, onDone, onNext }) {
           </button>
         )}
       </div>
+      {saveErr && <p className="text-sm text-rose-300 mt-2" role="alert" data-testid="academy-lesson-save-error">{saveErr}</p>}
 
       <div className="glass rounded-2xl p-5 sm:p-6 mt-5" data-testid="academy-lesson-notes">
         <div className="text-[11px] font-mono-display tracking-[0.2em] uppercase text-cyan-300 flex items-center gap-2"><Brain size={14} weight="duotone" /> {les.byBrain ? "Notes by Vametra Brain" : "Notes for this part"}</div>

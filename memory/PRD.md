@@ -412,3 +412,12 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - `projectFromPlan(state)` in `lib/containerFill.js` builds the new-project fields from a tool plan: `containerLoad`, `containerType` (container label), `shipmentMode` Sea FCL, `quantity` + `unit` from product 1 (carton/box/bag/pallet map directly, tank -> ltr, drum/crate -> unit), `assumptions.containerCost` from the typed freight quote for the chosen container, and `costs.freight` per unit (quote / quantity) when the plan has a single product.
 - New-deal banner (`cc-plan-banner`, `cc-plan-carry`) lists each product's HS, packages, size, weight and what is carried over.
 - Tested in browser: created project returned quantity 200, unit carton, containerType, freight 7.5, containerCost 1500. Multi-product, tank and drum/crate plans not browser-tested.
+
+## 2026-12-20 — Academy rebuilt as one Import Export course
+- `/academy` tabs: Course Details (public: benefits, syllabus, 19 FAQs, Course schema), Learn Import Export (subscribers/admins: "Part N - title", video, Mark as done after 3 min of playback, 10 Brain note lines, Ask Vametra Brain), Exam (opens when all parts done; all active questions, pass 70%, retakes, Brain feedback, certificate card).
+- Backend `academy.py` (+ `academy_data.py` seed of 36 parts / 30 questions, `academy_cert.py` landscape PDF). Collections: academy_lessons, academy_questions, academy_progress, academy_certificates, academy_videos, academy_meta. Old 9 courses, `/academy/:slug` and engines ACADEMY removed.
+- Videos: admin uploads in 4 MB chunks to object storage (max 600 MB) or pastes a YouTube link; uploaded files stream via signed `/api/academy/video/{id}` with Range support and /tmp chunk cache.
+- Certificate `VAM-IE-<year>-<seq>` emailed as PDF to the registered email (shown read-only) or downloaded.
+- Admin portal -> Academy tab: edit parts/notes/videos, exam questions, stats. Storage reminder email to admin once users >= 500 (checked every 6 h).
+- Tested: testing agent iteration 3 + curl. Fixed after review: pass mark no longer rounds up, blank-option answer remap, Mark-as-done error keeps the player, storage reminder now scheduled.
+- Open: parts without a video can be completed by reading for 3 min; guest session id equal to a user's UID can read that user's projects/saved buyers (projects.py, monetize.py); other review findings in `.emergent/testing/reports/iteration_3/run-report.json`.
