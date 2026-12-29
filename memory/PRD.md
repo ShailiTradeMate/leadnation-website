@@ -438,3 +438,9 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 
 ## 2026-12-21 — Samsung Internet dark mode dimming brand text
 - Screenshot from Samsung Internet (dark mode on) showed the "VAMETRA AI" wordmark, gradient headline text and primary button darkened by the browser's forced dark mode. Added `<meta name="color-scheme" content="dark">` and `:root { color-scheme: dark; }` so browsers treat the site as already dark. Not verifiable in the test browser; needs redeploy and a check on the user's phone.
+
+## 2026-12-29 — Verified Buyer selfie wrongly auto-rejected (customer 00031)
+- Prod RCA (deployer): vision call failed with "Budget has been exceeded" on the Universal Key; `analyze_selfie` fallback had is_human_face False and `_decide` rejected before checking `available`. Selfie was a normal 466 KB JPEG.
+- Fix: AI unavailable -> needs_review; no-face -> needs_review unless ai_generated_likelihood >= 0.85; any face with fake score > 0.35 -> needs_review (never auto-rejected); image normalised (EXIF, HEIC/PNG/WebP -> JPEG, 1600px) + one retry; softer prompt; result types sanitised; `or 1` bug in analyze-selfie fixed.
+- Admin Verifications -> Rejected tab: "Approve anyway" for auto-rejected items; real server error shown.
+- Tested: testing agent iteration 4 + script. Open: Universal Key balance must be topped up; 00031 needs manual approval after redeploy; other review findings in `.emergent/testing/reports/iteration_4/run-report.json` (UUID-shaped UIDs in guest check, /projects/templates unauthenticated, duplicate-face hash, academy leftovers).

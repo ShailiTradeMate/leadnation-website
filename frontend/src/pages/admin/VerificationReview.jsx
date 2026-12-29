@@ -29,9 +29,9 @@ export default function VerificationReview() {
   useEffect(() => { load(); }, [load]);
 
   const decide = async (sid, decision) => {
-    setBusyId(sid + decision);
+    setBusyId(sid + decision); setErr("");
     try { await decideVerification(sid, decision, notes[sid] || ""); await load(); }
-    catch (e) { setErr("Action failed. Please retry."); }
+    catch (e) { const d = e.response?.data?.detail; setErr(typeof d === "string" && d ? d : "Action failed. Please retry."); }
     setBusyId("");
   };
 

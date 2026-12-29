@@ -145,6 +145,16 @@ async def analyze_selfie(image_b64: str, session: str = "verify-selfie") -> dict
         return {"available": False, "is_human_face": None, "ai_generated_likelihood": 0.0,
                 "quality_score": 0.0, "liveness_ok": False, "confidence_real_person": 0.0,
                 "reasons": ["AI analysis unavailable — routed to manual review."]}
+    def _num(v):
+        try:
+            return min(1.0, max(0.0, float(v)))
+        except (TypeError, ValueError):
+            return 0.0
+    for k in ("ai_generated_likelihood", "recapture_likelihood", "quality_score", "confidence_real_person"):
+        r[k] = _num(r.get(k))
+    if not isinstance(r.get("is_human_face"), bool):
+        r["is_human_face"] = str(r.get("is_human_face")).strip().lower() == "true"
+    r["reasons"] = [str(x) for x in r["reasons"]] if isinstance(r.get("reasons"), list) else []
     r["available"] = True
     return r
 

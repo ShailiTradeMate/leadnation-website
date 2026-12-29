@@ -414,7 +414,7 @@ async def analyze_selfie_ep(body: SelfieReq, user: dict = Depends(require_user))
     result["duplicate_face"] = duplicate
     result["face_hash"] = ah
     passed = (result.get("is_human_face") and not duplicate
-              and float(result.get("ai_generated_likelihood") or 1) <= AI_FAKE_MAX
+              and float(result.get("ai_generated_likelihood") or 0) <= AI_FAKE_MAX
               and float(result.get("quality_score") or 0) >= QUALITY_MIN)
     result["passed"] = bool(passed)
     return result
@@ -476,9 +476,6 @@ def _decide(selfie: dict, doc: dict) -> tuple:
         if fake >= AI_FAKE_REJECT:
             return "rejected", 0.0, ["No genuine human face detected in the selfie."]
         return "needs_review", 0.0, ["Automated check could not confirm a face in the selfie — sent for human review."]
-    if fake >= AI_FAKE_REJECT:
-        return "rejected", float(selfie.get("confidence_real_person") or 0), \
-            ["Selfie appears AI-generated / manipulated."]
     if fake > AI_FAKE_MAX:
         return "needs_review", float(selfie.get("confidence_real_person") or 0), \
             ["Selfie may be edited or filtered — sent for human review."]
