@@ -49,7 +49,8 @@ DO_BASE = os.environ.get("AUTH_API_BASE", "").rstrip("/")
 
 # ---- decision thresholds (tunable) ----
 AUTO_APPROVE_MIN = 0.75      # overall confidence for instant "verified"
-AI_FAKE_MAX = 0.35           # above this selfie is rejected
+AI_FAKE_MAX = 0.35           # above this a selfie goes to human review
+AI_FAKE_REJECT = 0.85        # only a near-certain fake / non-photo is rejected automatically
 QUALITY_MIN = 0.40
 DOC_CONF_MIN = 0.40
 FACE_DUP_MAX_DISTANCE = 8    # Hamming distance <= this ⇒ same face
@@ -468,11 +469,19 @@ def _decide(selfie: dict, doc: dict) -> tuple:
     reasons = []
     if selfie.get("duplicate_face"):
         return "rejected", 0.0, ["This face is already registered to another account."]
+    if selfie.get("available") is False:
+        return "needs_review", 0.0, ["Automated selfie check was unavailable — sent for human review."]
+    fake = float(selfie.get("ai_generated_likelihood") or 0)
     if not selfie.get("is_human_face"):
-        return "rejected", 0.0, ["No genuine human face detected in the selfie."]
-    if float(selfie.get("ai_generated_likelihood") or 0) > AI_FAKE_MAX:
+        if fake >= AI_FAKE_REJECT:
+            return "rejected", 0.0, ["No genuine human face detected in the selfie."]
+        return "needs_review", 0.0, ["Automated check could not confirm a face in the selfie — sent for human review."]
+    if fake >= AI_FAKE_REJECT:
         return "rejected", float(selfie.get("confidence_real_person") or 0), \
             ["Selfie appears AI-generated / manipulated."]
+    if fake > AI_FAKE_MAX:
+        return "needs_review", float(selfie.get("confidence_real_person") or 0), \
+            ["Selfie may be edited or filtered — sent for human review."]
     selfie_conf = float(selfie.get("confidence_real_person") or 0)
     doc_conf = float(doc.get("confidence") or 0) if doc else 0.0
     has_doc = bool(doc and doc.get("available") is not False and doc.get("is_business_document"))

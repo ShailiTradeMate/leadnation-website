@@ -111,6 +111,17 @@ export default function VerificationReview() {
                         </div>
                       </div>
                     )}
+                    {status === "rejected" && !it.reviewer && (
+                      <div className="mt-3" data-testid={`verify-review-override-${it.id}`}>
+                        <div className="text-xs text-amber-200 mb-2">Rejected automatically. Open the selfie; if it is a real person you can approve it here.</div>
+                        <input value={notes[it.id] || ""} onChange={(e) => setNotes((n) => ({ ...n, [it.id]: e.target.value }))}
+                          placeholder="Reviewer note (optional)" data-testid={`verify-review-note-${it.id}`}
+                          className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-cyan-400/40 mb-2" />
+                        <button onClick={() => decide(it.id, "approve")} disabled={busyId === it.id + "approve"} className="btn-primary text-sm" data-testid={`verify-review-approve-${it.id}`}>
+                          {busyId === it.id + "approve" ? <CircleNotch size={14} className="animate-spin" /> : <CheckCircle size={15} />} Approve anyway
+                        </button>
+                      </div>
+                    )}
                     {it.reviewer && <div className="text-xs text-slate-500 mt-2">Reviewed by {it.reviewer}{it.review_note ? ` · "${it.review_note}"` : ""}</div>}
                     {it.geid && <div className="text-xs text-emerald-300 mt-1">Buyer ID: {it.geid}</div>}
                   </div>

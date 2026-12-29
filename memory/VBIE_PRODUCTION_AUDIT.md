@@ -1,6 +1,6 @@
 # VBIE Production Readiness Audit
 
-Generated: 2026-12-20T12:43:51.447765+00:00
+Generated: 2026-12-21T13:39:08.109565+00:00
 Records checked: 35459
 **Active production buyers: 35458**
 Quarantined this run: 0 · total quarantined: 1 · released: 0
