@@ -33,6 +33,11 @@ export default function BuyerCard({ buyer, index }) {
       </div>
 
       <div className="text-[11px] font-mono-display tracking-[0.2em] uppercase text-cyan-300/80">{buyer.sector}</div>
+      {buyer.categories?.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" data-testid={`buyer-categories-${buyer.geid}`}>
+          {buyer.categories.map((c) => <span key={c} className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-200">{c}</span>)}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-1.5">
         {(buyer.products || []).slice(0, 3).map((p) => (

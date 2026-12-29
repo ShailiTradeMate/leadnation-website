@@ -25,6 +25,28 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+CATEGORY_LABELS = {"importer": "Importer", "exporter": "Exporter", "cha": "CHA/Custom Broker",
+                   "distributor": "Distributor/Wholesaler", "manufacturer": "Manufacturer",
+                   "trader": "Trader/Export Merchant", "farmer": "Farmer"}
+
+
+def member_categories(role):
+    """Listing categories for a member's role (old values mapped; learners are never listed)."""
+    r = str(role or "").strip().lower()
+    if r.startswith("both"):
+        return ["importer", "exporter"]
+    r = {"wholesaler": "distributor", "buyer": "importer"}.get(r, r)
+    return [r] if r in CATEGORY_LABELS else []
+
+
+async def backfill_member_categories():
+    async for s in db.verification_submissions.find({"status": "verified", "geid": {"$nin": [None, ""]}}, {"geid": 1, "role": 1}):
+        cats = member_categories(s.get("role"))
+        if cats:
+            await db.entities.update_one({"geid": s["geid"], "verified_buyer": True},
+                                         {"$addToSet": {"member_categories": {"$each": cats}}})
+
+
 def entity_query(geid):
     return {"$and": [BUYER_Q, {"$or": [{"geid": geid}, {"_id": geid}]}]}
 
@@ -152,13 +174,16 @@ async def sync_approved_member(uid, profile=None, submission=None):
             "last_verified": now(), "listing_origin": "member_kyc",
             "trust": {"band": "Verified", "score": None, "color": "#34d399",
                 "factors": [{"label": "Member KYC", "detail": "Identity and company documents reviewed"}]}})
-    await db.entities.update_one({"geid": geid}, {"$set": update, "$addToSet": {"verified_member_uids": uid}})
+    await db.entities.update_one({"geid": geid}, {"$set": update, "$addToSet": {
+        "verified_member_uids": uid, "member_categories": {"$each": member_categories(s.get("role"))}}})
 
 
 async def remove_member_listing(uid):
     async for e in db.entities.find({"verified_member_uids": uid}, {"_id": 0}):
         remaining = [u for u in e.get("verified_member_uids", []) if u != uid]
         update = {"verified_member_uids": remaining, "verified_buyer": bool(remaining)}
+        if not remaining:
+            update["member_categories"] = []
         if not remaining and e.get("listing_origin") == "member_kyc":
             update["status"] = "unverified"
         await db.entities.update_one({"geid": e["geid"]}, {"$set": update})

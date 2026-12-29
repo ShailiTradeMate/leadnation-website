@@ -454,3 +454,8 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Student approval (`admin_ops._finalise`): marks shared verification "verified" but skips `approve_membership`, so no Verified Buyers listing / GEID.
 - `POST /api/verify/upgrade-category`: verified student + Academy exam passed -> role changed, submission back to needs_review for admin approval (then listed normally). Account page card `account-category-upgrade`.
 - Tested: dropdown in browser, endpoint guards by curl. Not tested: student approval and upgrade end to end (need a real student account; approval writes to the external identity service, which may or may not accept the new role values).
+
+## 2026-12-30 — Member category tags + filter in Verified Buyers
+- Entity field `member_categories` (importer, exporter, cha, distributor, manufacturer, trader, farmer) added on admin approval in `sync_approved_member`; cleared when the last member is removed; startup backfill from verified submissions. Old roles mapped (both -> importer+exporter, wholesaler -> distributor); students never listed.
+- `/api/buyers/meta` returns `categories` (only those with at least one approved listing); `/api/buyers/search?category=`; cards return `categories` labels. Frontend: "Member category" filter (hidden until a category exists) and green tags on BuyerCard.
+- Tested with a temporary tag on one preview record (restored). Real approval path not run (writes to external identity service).

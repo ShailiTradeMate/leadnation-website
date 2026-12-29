@@ -31,7 +31,7 @@ const BUYERS_FAQ = [
 export default function BuyerIntelligence() {
   const [meta, setMeta] = useState(null);
   const [params] = useSearchParams();
-  const [filters, setFilters] = useState({ q: "", country: params.get("country") || "", sector: "", corridor: "", trust_min: 0, hs: params.get("hs") || "" });
+  const [filters, setFilters] = useState({ q: "", country: params.get("country") || "", sector: "", category: "", corridor: "", trust_min: 0, hs: params.get("hs") || "" });
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -96,6 +96,11 @@ export default function BuyerIntelligence() {
             <Select testid="buyer-filter-country" label="Market" value={filters.country}
               onChange={(v) => setFilters({ ...filters, country: v })}
               options={[{ label: "All markets", value: "" }, ...countryFilterOptions(meta?.countries)]} />
+            {meta?.categories?.length > 0 && (
+              <Select testid="buyer-filter-category" label="Member category" value={filters.category}
+                onChange={(v) => setFilters({ ...filters, category: v })}
+                options={[{ label: "All categories", value: "" }, ...meta.categories]} />
+            )}
             <Select testid="buyer-filter-sector" label="Sector" value={filters.sector}
               onChange={(v) => setFilters({ ...filters, sector: v })}
               options={[{ label: "All sectors", value: "" }, ...(meta?.sectors || []).map((c) => ({ label: c, value: c }))]} />

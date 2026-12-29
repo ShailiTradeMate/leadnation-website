@@ -42,7 +42,7 @@ from vbie_core import (SOURCES_SEED, _SOURCE_BY_ID, _now, _iso, _stable_geid,
                        evidence_source_labels, public_source_labels, public_evidence)
 
 router = APIRouter(prefix="/buyers")
-from buyer_membership import BUYER_Q, PUBLIC_Q, entity_query, has_full_contact
+from buyer_membership import BUYER_Q, PUBLIC_Q, CATEGORY_LABELS, entity_query, has_full_contact
 logger = logging.getLogger(__name__)
 
 
@@ -66,6 +66,8 @@ def _card(e: dict) -> dict:
         "trust": {"score": t.get("score"), "band": t.get("band"), "color": t.get("color")},
         "evidence_count": len(e.get("provenance", [])), "sample": bool(e.get("sample")),
         "has_contact": bool(e.get("has_contact")),
+        "categories": [CATEGORY_LABELS[c] for c in (e.get("member_categories") or []) if c in CATEGORY_LABELS]
+        if e.get("verified_buyer") else [],
     }
 
 
@@ -130,7 +132,9 @@ async def buyers_meta():
     countries = await db.entities.distinct("country_name", q)
     sectors = await db.entities.distinct("sector", q)
     corridors = await db.entities.distinct("corridors", q)
+    cats = set(await db.entities.distinct("member_categories", {**q, "verified_buyer": True}))
     return {
+        "categories": [{"value": k, "label": v} for k, v in CATEGORY_LABELS.items() if k in cats],
         "total": total,
         "countries": sorted([c for c in countries if c]),
         "sectors": sorted([s for s in sectors if s]),
@@ -239,11 +243,15 @@ async def search_buyers(
     sector: Optional[str] = None,
     corridor: Optional[str] = None,
     hs: Optional[str] = None,
+    category: Optional[str] = None,
     trust_min: int = 0,
     page: int = 1,
     limit: int = 24,
 ):
     query: dict = {**PUBLIC_Q, "$and": list(PUBLIC_Q["$and"])}
+    if category:
+        query["member_categories"] = category
+        query["verified_buyer"] = True
     if country:
         query["$or"] = [{"country": country}, {"country_name": country}]
     if sector:

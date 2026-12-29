@@ -136,6 +136,11 @@ async def _deferred_startup():
     except Exception as exc:
         logging.warning("Knowledge base seed failed: %s", exc)
     try:
+        from buyer_membership import backfill_member_categories
+        await backfill_member_categories()
+    except Exception as exc:
+        logging.warning("Member category backfill failed: %s", exc)
+    try:
         await academy.seed()
     except Exception as exc:
         logging.warning("Academy seed failed: %s", exc)
