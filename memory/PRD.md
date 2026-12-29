@@ -448,3 +448,9 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 ## 2026-12-30 — Verified Buyer checks made fully manual
 - No AI/Universal Key in the verification flow: `/verify/analyze-selfie` and `/verify/analyze-document` only confirm the upload; `/verify/submit` always stores `needs_review` (similar-selfie hash kept as a note for the admin, never a rejection). Admin approves/rejects in Verifications. `verify_ai.py` and `_decide` left in place unused for later re-enable.
 - VerifyBuyer page no longer calls analysis; copy says the team reviews. Tested by curl (analyze endpoints instant, no AI); submit not run (writes to external identity service).
+
+## 2026-12-30 — Verify categories: Farmer, Student/Learner, renamed roles, category upgrade
+- `lib/tradeRoles.js`: importer, exporter, cha (CHA/Custom Brokers), distributor (Distributor/Wholesaler), manufacturer, trader (Trader/Export Merchant), farmer, student (Student/Learner). Old stored values (both, wholesaler, buyer) still accepted by `validate_profile_patch`.
+- Student approval (`admin_ops._finalise`): marks shared verification "verified" but skips `approve_membership`, so no Verified Buyers listing / GEID.
+- `POST /api/verify/upgrade-category`: verified student + Academy exam passed -> role changed, submission back to needs_review for admin approval (then listed normally). Account page card `account-category-upgrade`.
+- Tested: dropdown in browser, endpoint guards by curl. Not tested: student approval and upgrade end to end (need a real student account; approval writes to the external identity service, which may or may not accept the new role values).

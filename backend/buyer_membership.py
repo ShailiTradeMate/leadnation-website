@@ -35,7 +35,8 @@ def validate_profile_patch(patch):
     if set(patch) - allowed:
         raise HTTPException(400, "Identity, verification and permission fields cannot be edited here.")
     if "role" in patch and str(patch["role"]).lower() not in {
-        "importer", "exporter", "both", "both (import & export)", "wholesaler", "distributor", "manufacturer", "trader", "buyer"}:
+        "importer", "exporter", "both", "both (import & export)", "wholesaler", "distributor", "manufacturer", "trader", "buyer",
+        "cha", "farmer", "student"}:
         raise HTTPException(400, "Select a valid business category.")
     cd = patch.get("company_details", {})
     if not isinstance(cd, dict) or set(cd) - {"company_name", "company_email", "company_phone", "address", "description", "gst", "tax_id", "name"}:

@@ -190,8 +190,16 @@ async def _finalise(uid: str, sid: str, decision: str, note: Optional[str],
         return {"ok": True, "status": final_status, "geid": sub.get("geid"), "already_applied": True}
 
     if decision == "approve":
-        from buyer_membership import approve_membership
-        link = await approve_membership(uid, sub, profile, authorization, admin_authorization)
+        if str(sub.get("role") or "").lower() == "student":
+            # Learners get the verified badge but are not listed as Verified Buyers.
+            from buyer_membership import set_shared_verification
+            if not profile.get("customer_id"):
+                raise HTTPException(409, "Customer ID is not available from the shared identity service. Complete account onboarding first.")
+            await set_shared_verification(profile["customer_id"], "verified", admin_authorization)
+            link = {}
+        else:
+            from buyer_membership import approve_membership
+            link = await approve_membership(uid, sub, profile, authorization, admin_authorization)
         await SUBS.update_one({"_id": sid}, {"$set": {
             "status": "verified", "geid": link.get("geid"), "linked": link.get("linked"),
             "reviewer": reviewer, "review_note": note, "review_stage": "completed",

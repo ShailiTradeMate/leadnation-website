@@ -586,6 +586,32 @@ async def submit_verification(body: SubmitReq, user: dict = Depends(require_user
             "completion": _completion(profile)}
 
 
+class UpgradeReq(BaseModel):
+    role: str
+
+
+@router.post("/upgrade-category")
+async def upgrade_category(body: UpgradeReq, user: dict = Depends(require_user),
+                           authorization: Optional[str] = Header(default=None)):
+    """A verified Student/Learner who passed the Academy exam moves to a business category (admin re-approves)."""
+    uid = user["uid"]
+    role = (body.role or "").strip().lower()
+    if role not in {"importer", "exporter", "cha", "distributor", "manufacturer", "trader", "farmer"}:
+        raise HTTPException(400, "Select a valid business category.")
+    sub = await SUBS.find_one({"uid": uid}, sort=[("updated_at", -1), ("created_at", -1)])
+    if not sub or sub.get("status") != "verified" or str(sub.get("role") or "").lower() != "student":
+        raise HTTPException(400, "This option is for verified Student/Learner accounts.")
+    if not (await db.academy_progress.find_one({"_id": uid}) or {}).get("passed"):
+        raise HTTPException(403, "Pass the Import Export exam to upgrade your category.")
+    _do_put_profile(uid, {"role": role}, authorization)
+    await _save_overlay(uid, {"role": role})
+    await SUBS.update_one({"_id": sub["_id"]}, {"$set": {
+        "role": role, "entity_type": _entity_type_for(role), "status": "needs_review", "upgraded_from": "student",
+        "reasons": [f"Category upgrade from Student/Learner to {role} after passing the exam. Awaiting admin review."],
+        "updated_at": _now()}, "$unset": {"review_stage": "", "reviewer": "", "review_note": "", "decided_at": ""}})
+    return {"ok": True, "status": "needs_review", "role": role}
+
+
 # ---------------- Admin human-review ----------------
 @router.get("/admin/queue")
 async def admin_queue(status: str = "needs_review", _: dict = Depends(require_admin)):

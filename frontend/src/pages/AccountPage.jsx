@@ -12,6 +12,7 @@ import CommandCenterReport from "@/components/CommandCenterReport";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { RegistryMatchNotice } from "@/components/RegistryMatchNotice";
 import { getVerifyState } from "@/lib/verifyApi";
+import { CategoryUpgrade } from "@/components/CategoryUpgrade";
 import {
   User, IdentificationCard, Envelope, Phone, MapPin, Briefcase, DownloadSimple,
   Stack, UsersThree, Receipt, Gift, CrownSimple, CircleNotch, Plus, Trash, Copy,
@@ -190,6 +191,7 @@ export default function AccountPage() {
 
       {/* Verified Buyer CTA */}
       <RegistryMatchNotice />
+      <CategoryUpgrade vstate={vstate} onDone={() => getVerifyState().then(setVstate).catch(() => {})} />
       {vstate && vstate.verification_status !== "verified" && (
         <Link to="/verify" data-testid="account-verify-cta"
           className="mt-4 flex items-center gap-4 glass-strong rounded-2xl p-4 sm:p-5 border border-emerald-400/20 hover:border-emerald-400/40 transition-colors group">

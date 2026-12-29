@@ -17,7 +17,7 @@ import {
   CheckCircle, WarningCircle, ArrowRight, ShieldCheck, Buildings, UploadSimple,
 } from "@phosphor-icons/react";
 
-const ROLES = ["Importer", "Exporter", "Both (Import & Export)", "Wholesaler", "Distributor", "Manufacturer", "Trader"];
+import { TRADE_ROLES, roleValue as toRoleValue, roleLabel } from "@/lib/tradeRoles";
 
 // Give mobile users a rear-camera document capture; laptop users upload documents (no webcam capture).
 const IS_MOBILE = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent);
@@ -112,7 +112,7 @@ export default function VerifyBuyer() {
   const refresh = useCallback(async () => {
     const s = await getVerifyState();
     setState(s);
-    setRole(s?.profile?.role || "");
+    setRole(toRoleValue(s?.profile?.role));
     if (!seededRef.current && s?.profile) {
       const p = s.profile;
       const cd = p.company_details || {};
@@ -190,8 +190,7 @@ export default function VerifyBuyer() {
 
   const submit = async () => {
     setErr(""); setBusy("submit");
-    const rv = role || state?.profile?.role || "Importer";
-    const roleValue = rv.toLowerCase().includes("both") ? "both" : rv.split(" ")[0].toLowerCase();
+    const roleValue = role;
     try {
       const r = await submitVerification({
         role: roleValue,
@@ -224,7 +223,7 @@ export default function VerifyBuyer() {
           <SealCheck size={30} className="text-emerald-300" weight="fill" />
         </div>
         <h1 className="font-display font-extrabold text-3xl">You're a Verified Member</h1>
-        <p className="text-slate-300 mt-2">Your identity and business are verified. You're now listed as a Verified Buyer on Vametra AI.</p>
+        <p className="text-slate-300 mt-2">{toRoleValue(state?.submission?.role) === "student" ? "Your identity is verified as a Student/Learner on Vametra AI." : "Your identity and business are verified. You're now listed as a Verified Buyer on Vametra AI."}</p>
         <div className="mt-4 flex justify-center"><VerifiedBadge status="verified" size="lg" /></div>
         {state?.geid && <p className="text-xs text-slate-500 mt-3">Buyer ID: <span className="font-mono text-slate-300">{state.geid}</span></p>}
         <div className="mt-6 flex gap-3 justify-center">
@@ -288,7 +287,7 @@ export default function VerifyBuyer() {
                 </div>
                 <div>
                   <div className="text-slate-500 text-[11px] uppercase tracking-wider">Category</div>
-                  <div className="text-slate-200" data-testid="verify-prefill-category">{role || state?.profile?.role || account?.user?.user_role || "—"}</div>
+                  <div className="text-slate-200" data-testid="verify-prefill-category">{roleLabel(role || state?.profile?.role || account?.user?.user_role) || "—"}</div>
                 </div>
               </div>
             </div>
@@ -301,7 +300,7 @@ export default function VerifyBuyer() {
                 <ResponsiveSelect data-testid="verify-field-role" value={role} onChange={(e) => setRole(e.target.value)}
                   className="w-full mt-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-cyan-400/40">
                   <option value="">Select role…</option>
-                  {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                  {TRADE_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </ResponsiveSelect>
               </label>
 
@@ -440,7 +439,7 @@ export default function VerifyBuyer() {
 
             <div className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm space-y-2">
               <div className="flex items-center gap-2"><Buildings size={16} className="text-cyan-300" /> {state?.profile?.company_details?.company_name || state?.profile?.company_details?.name || state?.profile?.name || "—"}</div>
-              <div className="text-slate-400">Role: {role || state?.profile?.role || "—"} · Country: {state?.profile?.country || "—"}</div>
+              <div className="text-slate-400">Role: {roleLabel(role || state?.profile?.role) || "—"} · Country: {state?.profile?.country || "—"}</div>
               <div className="flex items-center gap-3 text-xs text-slate-400">
                 <span className={selfie ? "text-emerald-300" : ""}>{selfie ? "✓ Selfie added" : "○ No selfie"}</span>
                 <span className={doc ? "text-emerald-300" : ""}>{doc ? "✓ Document added" : "○ No document"}</span>
