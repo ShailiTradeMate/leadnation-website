@@ -400,24 +400,8 @@ class SelfieReq(BaseModel):
 @router.post("/analyze-selfie")
 async def analyze_selfie_ep(body: SelfieReq, user: dict = Depends(require_user)):
     uid = user["uid"]
-    b64, raw, _ = await _load_image_b64(body.file_id, uid)
-    result = await verify_ai.analyze_selfie(b64, session=f"selfie-{uid}")
-
-    # Duplicate-face check (perceptual hash vs OTHER users' verified selfies).
-    ah = _ahash(raw)
-    duplicate, dup_uid = False, None
-    if ah:
-        async for rec in FACE_INDEX.find({"uid": {"$ne": uid}}):
-            if _hamming(ah, rec.get("hash", "")) <= FACE_DUP_MAX_DISTANCE:
-                duplicate, dup_uid = True, rec.get("uid")
-                break
-    result["duplicate_face"] = duplicate
-    result["face_hash"] = ah
-    passed = (result.get("is_human_face") and not duplicate
-              and float(result.get("ai_generated_likelihood") or 0) <= AI_FAKE_MAX
-              and float(result.get("quality_score") or 0) >= QUALITY_MIN)
-    result["passed"] = bool(passed)
-    return result
+    await _load_image_b64(body.file_id, uid)
+    return {"manual": True, "passed": True, "reasons": ["Selfie received. Our team will review it."]}
 
 
 class DocReq(BaseModel):
@@ -428,23 +412,8 @@ class DocReq(BaseModel):
 @router.post("/analyze-document")
 async def analyze_document_ep(body: DocReq, user: dict = Depends(require_user),
                               authorization: Optional[str] = Header(default=None)):
-    uid = user["uid"]
-    profile = await _profile(uid, authorization)
-    cd = profile.get("company_details") or {}
-    b64, _, _ = await _load_image_b64(body.file_id, uid)
-    result = await verify_ai.analyze_document(
-        b64, expected_name=cd.get("company_name") or cd.get("name") or profile.get("name") or "",
-        expected_country=profile.get("country") or "", session=f"doc-{uid}")
-    expected_cn = cd.get("company_name") or cd.get("name") or profile.get("name") or ""
-    if result.get("company_name") and expected_cn and not _names_match(result.get("company_name"), expected_cn):
-        result["name_mismatch"] = True
-        result["expected_company_name"] = expected_cn
-    passed = (result.get("is_business_document")
-              and float(result.get("confidence") or 0) >= DOC_CONF_MIN
-              and not result.get("tamper_signs")
-              and not result.get("name_mismatch"))
-    result["passed"] = bool(passed)
-    return result
+    await _load_image_b64(body.file_id, user["uid"])
+    return {"manual": True, "passed": True, "document_type": body.doc_type}
 
 
 class SubmitReq(BaseModel):
@@ -520,34 +489,24 @@ async def submit_verification(body: SubmitReq, user: dict = Depends(require_user
         raise HTTPException(409, "Your registry KYC is already awaiting approval.")
 
     # 2) Re-run the automated checks server-side (never trust the client's verdict).
-    selfie_b64, selfie_raw, _ = await _load_image_b64(body.selfie_file_id, uid)
-    selfie = await verify_ai.analyze_selfie(selfie_b64, session=f"selfie-{uid}")
+    _, selfie_raw, _ = await _load_image_b64(body.selfie_file_id, uid)
     ah = _ahash(selfie_raw)
-    selfie["face_hash"] = ah
-    selfie["duplicate_face"] = False
+    selfie = {"manual": True, "face_hash": ah, "duplicate_face": False}
     if ah:
         async for rec in FACE_INDEX.find({"uid": {"$ne": uid}}):
             if _hamming(ah, rec.get("hash", "")) <= FACE_DUP_MAX_DISTANCE:
                 selfie["duplicate_face"] = True
                 break
-
     doc = None
     if body.document_file_id:
-        cd = profile.get("company_details") or {}
-        expected_cn = cd.get("company_name") or cd.get("name") or profile.get("name") or ""
-        doc_b64, _, _ = await _load_image_b64(body.document_file_id, uid)
-        doc = await verify_ai.analyze_document(
-            doc_b64, expected_name=expected_cn,
-            expected_country=profile.get("country") or "", session=f"doc-{uid}")
-        if doc and doc.get("company_name") and expected_cn and not _names_match(doc.get("company_name"), expected_cn):
-            doc["name_mismatch"] = True
-
-    status, overall, reasons = _decide(selfie, doc)
-    if status == "verified":
-        status = "needs_review"
-        reasons.append("Identity checks passed. Awaiting admin KYC approval.")
+        await _load_image_b64(body.document_file_id, uid)
+        doc = {"manual": True, "document_type": body.doc_type}
+    status, overall = "needs_review", 0.0
+    reasons = ["Selfie and documents submitted. Awaiting admin review and approval."]
+    if selfie["duplicate_face"]:
+        reasons.append("This selfie looks similar to one on another account. Please check before approving.")
     registry = await db.registry_matches.find_one({"uid": uid, "status": "accepted"}, {"_id": 0})
-    if registry and status != "rejected":
+    if registry:
         if not body.document_file_id:
             raise HTTPException(400, "Company KYC document and selfie are required for registry onboarding.")
         status = "needs_review"

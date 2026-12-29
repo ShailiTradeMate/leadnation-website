@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { CountrySelect, LocalitySelect } from '@/components/LocationSelect';
 import {
   getVerifyState, updateVerifyProfile, verifyUpload,
-  analyzeSelfie, analyzeDocument, submitVerification, getVerifyDocuments,
+  submitVerification, getVerifyDocuments,
 } from "@/lib/verifyApi";
 import CameraCapture from "@/components/CameraCapture";
 import { RegistryMatchNotice } from "@/components/RegistryMatchNotice";
@@ -183,14 +183,8 @@ export default function VerifyBuyer() {
     setErr(""); setBusy(kind);
     try {
       const up = await verifyUpload(file, kind);
-      if (kind === "selfie") {
-        const analysis = await analyzeSelfie(up.id);
-        setSelfie({ ...up, analysis });
-      } else {
-        const analysis = await analyzeDocument(up.id, docType);
-        setDoc({ ...up, analysis });
-      }
-    } catch (e) { setErr("Upload/analysis failed. Please try a clearer photo."); }
+      if (kind === "selfie") setSelfie(up); else setDoc(up);
+    } catch (e) { setErr("Upload failed. Please try again."); }
     setBusy("");
   };
 
@@ -368,7 +362,7 @@ export default function VerifyBuyer() {
         {step === 1 && (
           <div data-testid="verify-step-selfie">
             <h2 className="font-display font-bold text-lg mb-1">Verify it's really you</h2>
-            <p className="text-sm text-slate-400 mb-4">Take a clear, well-lit selfie. We check for a real, live person and screen out AI-generated or duplicate photos.</p>
+            <p className="text-sm text-slate-400 mb-4">Take a clear, well-lit selfie. Our team checks it and approves your application.</p>
 
             {selfie?.url && <img src={`${process.env.REACT_APP_BACKEND_URL}${selfie.url}`} alt="selfie preview" className="w-28 h-28 rounded-2xl object-cover mb-3 border border-white/10" data-testid="verify-selfie-preview" />}
 
@@ -382,18 +376,9 @@ export default function VerifyBuyer() {
                 <Camera size={16} /> {selfie ? "Retake with camera" : "Use camera"}
               </button>
             </div>
-            {busy === "selfie" && <VerifyWait />}
+            {busy === "selfie" && <VerifyWait label="uploading your selfie" />}
 
-            {selfie?.analysis && (
-              <CheckResult ok={selfie.analysis.passed}
-                title={selfie.analysis.passed ? "Selfie looks good" : "Selfie needs attention"}
-                lines={[
-                  selfie.analysis.duplicate_face ? "This face is already registered to another account." : null,
-                  selfie.analysis.is_human_face === false ? "No clear human face detected." : null,
-                  (selfie.analysis.ai_generated_likelihood > 0.35) ? "Possible AI-generated / edited image." : null,
-                  ...(selfie.analysis.reasons || []).slice(0, 2),
-                ].filter(Boolean)} />
-            )}
+            {selfie && <CheckResult ok title="Selfie uploaded" lines={["Our team will check your selfie and approve it."]} />}
 
             <div className="flex gap-3 mt-6">
               <button onClick={() => setStep(0)} className="btn-ghost" data-testid="verify-selfie-back">Back</button>
@@ -407,7 +392,7 @@ export default function VerifyBuyer() {
         {step === 2 && (
           <div data-testid="verify-step-document">
             <h2 className="font-display font-bold text-lg mb-1">Verify your business</h2>
-            <p className="text-sm text-slate-400 mb-4">Upload one official business document (e.g. GST / IEC / incorporation / trade license). We read and check it automatically.</p>
+            <p className="text-sm text-slate-400 mb-4">Upload one official business document (e.g. GST / IEC / incorporation / trade license). Our team checks it and approves your application.</p>
 
             <label className="block mb-3">
               <span className="text-[11px] uppercase tracking-widest text-slate-400">Document type</span>
@@ -434,17 +419,9 @@ export default function VerifyBuyer() {
               )}
             </div>
             {!IS_MOBILE && <p className="text-[11px] text-slate-500 mt-2" data-testid="verify-doc-camera-note">Tip: open Vametra AI on your phone to snap the document with your camera.</p>}
-            {busy === "document" && <VerifyWait label="reading and verifying your document" />}
+            {busy === "document" && <VerifyWait label="uploading your document" />}
 
-            {doc?.analysis && (
-              <CheckResult ok={doc.analysis.passed}
-                title={doc.analysis.passed ? `Document read: ${doc.analysis.document_type || "business document"}` : "Document needs a clearer photo"}
-                lines={[
-                  doc.analysis.company_name ? `Company: ${doc.analysis.company_name}` : null,
-                  doc.analysis.registration_number ? `Reg. no: ${doc.analysis.registration_number}` : null,
-                  doc.analysis.tamper_signs ? "Possible tampering detected." : null,
-                ].filter(Boolean)} />
-            )}
+            {doc && <CheckResult ok title="Document uploaded" lines={["Our team will check your document and approve it."]} />}
 
             <div className="flex gap-3 mt-6">
               <button onClick={() => setStep(1)} className="btn-ghost" data-testid="verify-doc-back">Back</button>
@@ -489,7 +466,7 @@ export default function VerifyBuyer() {
                 {busy === "submit" ? <CircleNotch size={16} className="animate-spin" /> : <>Submit for verification <SealCheck size={15} /></>}
               </button>
             </div>
-            {busy === "submit" && <VerifyWait label="verifying your identity and business" />}
+            {busy === "submit" && <VerifyWait label="submitting your application" />}
           </div>
         )}
 

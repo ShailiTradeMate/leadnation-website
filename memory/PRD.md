@@ -444,3 +444,7 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Fix: AI unavailable -> needs_review; no-face -> needs_review unless ai_generated_likelihood >= 0.85; any face with fake score > 0.35 -> needs_review (never auto-rejected); image normalised (EXIF, HEIC/PNG/WebP -> JPEG, 1600px) + one retry; softer prompt; result types sanitised; `or 1` bug in analyze-selfie fixed.
 - Admin Verifications -> Rejected tab: "Approve anyway" for auto-rejected items; real server error shown.
 - Tested: testing agent iteration 4 + script. Open: Universal Key balance must be topped up; 00031 needs manual approval after redeploy; other review findings in `.emergent/testing/reports/iteration_4/run-report.json` (UUID-shaped UIDs in guest check, /projects/templates unauthenticated, duplicate-face hash, academy leftovers).
+
+## 2026-12-30 — Verified Buyer checks made fully manual
+- No AI/Universal Key in the verification flow: `/verify/analyze-selfie` and `/verify/analyze-document` only confirm the upload; `/verify/submit` always stores `needs_review` (similar-selfie hash kept as a note for the admin, never a rejection). Admin approves/rejects in Verifications. `verify_ai.py` and `_decide` left in place unused for later re-enable.
+- VerifyBuyer page no longer calls analysis; copy says the team reviews. Tested by curl (analyze endpoints instant, no AI); submit not run (writes to external identity service).
