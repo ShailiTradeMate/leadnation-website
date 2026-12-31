@@ -459,3 +459,9 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Entity field `member_categories` (importer, exporter, cha, distributor, manufacturer, trader, farmer) added on admin approval in `sync_approved_member`; cleared when the last member is removed; startup backfill from verified submissions. Old roles mapped (both -> importer+exporter, wholesaler -> distributor); students never listed.
 - `/api/buyers/meta` returns `categories` (only those with at least one approved listing); `/api/buyers/search?category=`; cards return `categories` labels. Frontend: "Member category" filter (hidden until a category exists) and green tags on BuyerCard.
 - Tested with a temporary tag on one preview record (restored). Real approval path not run (writes to external identity service).
+
+## 2026-12-31 — Academy: Enroll now + batch start date
+- `academy_meta` doc `_id: batch` {startsAt UTC ISO}. `/api/academy/course` returns `batch {startsAt, open}`; `/api/academy/me` returns `frozen`. Before the start time every learner endpoint returns 423 for non-admins and all parts show locked; no date = open.
+- Admin: `PUT /api/academy/admin/batch {ist: "YYYY-MM-DDTHH:MM"}` (IST, empty clears); admin payload `batch {ist, enrolled}`; enrolled = active unexpired subscriptions. UI `pages/admin/AcademyBatchDates.jsx` (testids admin-academy-dates, -batch-date, -batch-save, -batch-clear, admin-academy-enrolled).
+- `components/academy/EnrollBox.jsx` replaces "See plans": "Enroll now · Starts <date IST>" -> startCheckout(kind monthly) directly (guest -> /login). Price read from /pricing/config monthly (IN 499, INTL 9). Testids academy-enroll-box, academy-enroll-btn, academy-enroll-text, academy-frozen.
+- Tested: curl set/clear/invalid/401, non-admin 423 by script, guest + admin browser. Not tested: real payment, a subscribed non-admin in the browser.

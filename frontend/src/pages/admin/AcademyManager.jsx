@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { adminApi } from "@/lib/admin";
 import { LessonEditor } from "@/pages/admin/AcademyLessonEditor";
 import { QuestionEditor } from "@/pages/admin/AcademyQuestionEditor";
+import { BatchDates } from "@/pages/admin/AcademyBatchDates";
 import { CaretDown, GraduationCap, Plus, VideoCamera, YoutubeLogo } from "@phosphor-icons/react";
 
 const STATS = [["users", "Users onboarded"], ["subscribers", "Active subscribers"], ["learners", "Course learners"], ["passed", "Passed the exam"], ["certificates", "Certificates"], ["videos", "Uploaded videos"], ["videoSize", "Video storage"], ["youtube", "YouTube videos"]];
@@ -36,6 +37,8 @@ export default function AcademyManager() {
         {STATS.map(([k, l]) => <div key={k} className="rounded-xl bg-white/5 border border-white/10 px-3 py-2"><div className="text-[10px] text-slate-400">{l}</div><div className="text-sm font-semibold text-white">{data.stats[k]}</div></div>)}
       </div>
       <p className="text-[11px] text-slate-500 mt-2">Videos are stored outside the website database and played in small pieces, so the site stays fast. You will get an email when 500 users are onboarded to decide on dedicated cloud storage.</p>
+
+      <BatchDates batch={data.batch} reload={load} />
 
       {view === "parts" && (
         <div className="mt-4 space-y-2">

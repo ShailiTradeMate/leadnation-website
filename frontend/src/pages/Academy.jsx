@@ -58,7 +58,7 @@ export default function Academy() {
       </PageHero>
 
       <div ref={body} className="scroll-mt-24" />
-      {tab === "details" && <CourseDetails course={course} access={me.access} onStart={() => setTab("learn")} />}
+      {tab === "details" && <CourseDetails course={course} me={me} isAuthed={isAuthed} onStart={() => setTab("learn")} />}
       {tab === "learn" && <LearnCourse course={course} me={me} isAuthed={isAuthed} reload={reload} goExam={() => setTab("exam")} />}
       {tab === "exam" && <ExamPanel me={me} reload={reload} />}
 

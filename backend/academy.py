@@ -8,7 +8,7 @@ import hashlib
 import asyncio
 import logging
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, Response, UploadFile
@@ -102,9 +102,26 @@ async def _has_access(claims, authorization):
     return bool(await resolve_admin_identity(claims, authorization))
 
 
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+async def _batch():
+    """Batch start (UTC ISO). No date set means the course is open."""
+    starts = (await META.find_one({"_id": "batch"}) or {}).get("startsAt") or ""
+    return {"startsAt": starts, "open": not starts or datetime.fromisoformat(starts) <= _now()}
+
+
+async def _frozen(claims, authorization):
+    if (await _batch())["open"]:
+        return False
+    return not await resolve_admin_identity(claims, authorization)
+
+
 async def _learner(claims: dict = Depends(require_user), authorization: Optional[str] = Header(default=None)):
     if not await _has_access(claims, authorization):
         raise HTTPException(402, "This course is for subscribed users. Please subscribe to continue.")
+    if await _frozen(claims, authorization):
+        raise HTTPException(423, "The course has not started yet. It opens on the batch start date.")
     return claims
 
 
@@ -130,7 +147,7 @@ def _state(lessons, prog):
 @router.get("/course")
 async def course():
     lessons = await _lessons()
-    return {"course": COURSE, "minSeconds": MIN_SECONDS, "passPct": PASS_PCT,
+    return {"course": COURSE, "minSeconds": MIN_SECONDS, "passPct": PASS_PCT, "batch": await _batch(),
             "questions": await QS.count_documents({"active": True}),
             "parts": [{"id": x["id"], "n": i + 1, "title": x["title"], "summary": x.get("summary", ""),
                        "hasVideo": bool(x.get("video"))} for i, x in enumerate(lessons)]}
@@ -142,11 +159,14 @@ async def me(claims: dict = Depends(require_user), authorization: Optional[str] 
     access = await _has_access(claims, authorization)
     lessons, prog = await _lessons(), await _progress(claims["uid"])
     state = _state(lessons, prog)
+    frozen = await _frozen(claims, authorization)
+    if frozen:
+        state = {k: "locked" for k in state}
     cert = await CERT.find_one({"uid": claims["uid"]})
     asyncio.create_task(_storage_alert())
-    return {"access": access, **(await _person(claims)), "state": state,
+    return {"access": access, "frozen": frozen, **(await _person(claims)), "state": state,
             "done": sum(1 for v in state.values() if v == "done"), "total": len(lessons),
-            "examUnlocked": access and bool(lessons) and (prog.get("passed") or all(v == "done" for v in state.values())),
+            "examUnlocked": access and not frozen and bool(lessons) and (prog.get("passed") or all(v == "done" for v in state.values())),
             "passed": bool(prog.get("passed")), "bestScore": prog.get("bestScore"), "attempts": len(prog.get("attempts", [])),
             "certificate": {"number": cert["number"], "issued": cert["issued"], "sentAt": cert.get("sentAt")} if cert else None}
 
@@ -471,7 +491,36 @@ async def admin_all():
             x["video"] = {**x["video"], "filename": v.get("filename"), "size": v.get("size")}
         lessons.append(x)
     return {"lessons": lessons, "questions": [_pub(q) for q in await _questions(active=False)], "stats": await _stats(),
-            "chunk": CHUNK, "maxVideo": MAX_VIDEO}
+            "chunk": CHUNK, "maxVideo": MAX_VIDEO, "batch": await _batch_admin()}
+
+
+async def _batch_admin():
+    b = await _batch()
+    enrolled = 0
+    async for s in db.subscriptions.find({"status": "active"}, {"until": 1}):
+        try:
+            enrolled += datetime.fromisoformat(s["until"]) > _now()
+        except Exception:
+            pass
+    ist = datetime.fromisoformat(b["startsAt"]).astimezone(IST).strftime("%Y-%m-%dT%H:%M") if b["startsAt"] else ""
+    return {**b, "ist": ist, "enrolled": enrolled}
+
+
+class BatchIn(BaseModel):
+    ist: str = ""
+
+
+@admin.put("/batch")
+async def set_batch(body: BatchIn):
+    """Admin types the start date and time in IST; stored as UTC. Empty clears it (course open)."""
+    starts = ""
+    if body.ist.strip():
+        try:
+            starts = datetime.strptime(body.ist.strip()[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=IST).astimezone(timezone.utc).isoformat()
+        except ValueError:
+            raise HTTPException(400, "Enter a valid date and time.")
+    await META.update_one({"_id": "batch"}, {"$set": {"startsAt": starts}}, upsert=True)
+    return await _batch_admin()
 
 
 class LessonIn(BaseModel):

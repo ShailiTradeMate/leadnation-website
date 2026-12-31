@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { LessonPlayer } from "@/components/academy/LessonPlayer";
-import { ArrowRight, CheckCircle, LockKey, PlayCircle } from "@phosphor-icons/react";
+import { istDate } from "@/components/academy/EnrollBox";
+import { ArrowRight, CalendarCheck, CheckCircle, LockKey, PlayCircle } from "@phosphor-icons/react";
 
 function Gate({ isAuthed }) {
   return (
@@ -35,7 +36,14 @@ export function LearnCourse({ course, me, isAuthed, reload, goExam }) {
     <section className="max-w-7xl mx-auto px-6 sm:px-10" data-testid="academy-learn">
       <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] gap-6 items-start">
         <div className="min-w-0">
-          {access && !current && parts.length > 0 && <div className="glass rounded-3xl p-8 text-sm text-slate-300" data-testid="academy-video-pending">The video for the next part is being added. It will open here as soon as it is ready.</div>}
+          {access && me.frozen && (
+            <div className="glass-strong rounded-3xl p-8 border border-cyan-400/30" data-testid="academy-frozen">
+              <CalendarCheck size={28} weight="duotone" className="text-cyan-300" />
+              <h2 className="font-display font-bold text-base md:text-lg mt-3">You are enrolled. The course opens on {istDate(course?.batch?.startsAt)}.</h2>
+              <p className="text-sm text-slate-400 mt-2">You can see every part of the course on this page. The videos, notes and exam unlock when the batch starts.</p>
+            </div>
+          )}
+          {access && !me.frozen && !current && parts.length > 0 && <div className="glass rounded-3xl p-8 text-sm text-slate-300" data-testid="academy-video-pending">The video for the next part is being added. It will open here as soon as it is ready.</div>}
           {access ? (current && <LessonPlayer key={current} lessonId={current} onDone={reload} onNext={(id) => (id ? setCurrent(id) : goExam())} />) : <Gate isAuthed={isAuthed} />}
         </div>
         <aside className="glass rounded-3xl p-4 lg:sticky lg:top-24" data-testid="academy-parts">

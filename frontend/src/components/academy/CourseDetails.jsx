@@ -1,10 +1,10 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { EnrollBox } from "@/components/academy/EnrollBox";
 import { PageFaq } from "@/components/PageFaq";
 import { BENEFITS, FAQS } from "@/data/academyCourse";
 import { ArrowRight, Brain, Certificate, CheckCircle, Exam, PlayCircle, VideoCamera } from "@phosphor-icons/react";
 
-export function CourseDetails({ course, access, onStart }) {
+export function CourseDetails({ course, me, isAuthed, onStart }) {
   const parts = course?.parts || [];
   const facts = [
     [PlayCircle, `${parts.length || 36} parts`, "one topic each"],
@@ -25,15 +25,7 @@ export function CourseDetails({ course, access, onStart }) {
           ))}
         </div>
 
-        <div className="mt-8 glass-strong rounded-3xl p-6 sm:p-8 flex items-center gap-5 flex-wrap border border-cyan-400/30">
-          <div className="flex-1 min-w-[240px]">
-            <div className="text-[11px] font-mono-display tracking-[0.25em] uppercase text-cyan-300">For subscribed users</div>
-            <div className="font-display font-bold text-lg mt-1">{access ? "Your subscription includes the full course, exam and certificate." : "The course, exam and certificate are included in every active Vametra AI plan."}</div>
-          </div>
-          {access
-            ? <button type="button" data-testid="academy-details-start" onClick={onStart} className="btn-primary">Start learning <ArrowRight size={16} weight="bold" /></button>
-            : <Link to="/pricing" data-testid="academy-details-subscribe" className="btn-primary">See plans <ArrowRight size={16} weight="bold" /></Link>}
-        </div>
+        <EnrollBox batch={course?.batch} me={me} isAuthed={isAuthed} onStart={onStart} />
 
         <h2 className="font-display font-bold text-base md:text-lg mt-14">Benefits of this import export course</h2>
         <div className="mt-5 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
