@@ -1,4 +1,5 @@
 import { ResponsiveSelect } from '@/components/ui/responsive-select';
+import { TRADE_ROLES } from "@/lib/tradeRoles";
 import { CountrySelect } from '@/components/LocationSelect';
 import React, { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -22,7 +23,7 @@ import {
 const SESSION_KEY = "ln_trade_session";
 const getSession = () => { let s = localStorage.getItem(SESSION_KEY); if (!s) { s = crypto?.randomUUID?.() || `g-${Date.now()}`; localStorage.setItem(SESSION_KEY, s); } return s; };
 const hdrs = () => ({ headers: { "X-Trade-Session": getSession() } });
-const ROLES = ["Exporter", "Importer", "Manufacturer", "Supplier", "CHA / Customs Broker", "Trade Consultant", "Farmer / FPO", "Student", "Other"];
+const ROLES = TRADE_ROLES.map(([, l]) => l);
 const flag = (c) => { if (!c) return "🌐"; if (c.length === 2) return c.toUpperCase().replace(/./g, (ch) => String.fromCodePoint(127397 + ch.charCodeAt(0))); return "🌐"; };
 const fmtMoney = (v, cur) => { if (v == null) return "—"; try { return new Intl.NumberFormat(undefined, { style: "currency", currency: (cur || "usd").toUpperCase() }).format(v); } catch (_) { return `${v} ${cur}`; } };
 
@@ -163,7 +164,7 @@ export default function AccountPage() {
         {editing && (
           <div className="mt-5 grid sm:grid-cols-3 gap-3" data-testid="account-edit-form">
             <label className="block"><span className="text-[11px] uppercase tracking-widest text-slate-400">Role</span>
-              <ResponsiveSelect data-testid="account-edit-role" className="w-full mt-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}><option value="">—</option>{ROLES.map((r) => <option key={r}>{r}</option>)}</ResponsiveSelect></label>
+              <ResponsiveSelect data-testid="account-edit-role" className="w-full mt-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}><option value="">—</option>{[...new Set([edit.role, ...ROLES].filter(Boolean))].map((r) => <option key={r}>{r}</option>)}</ResponsiveSelect></label>
             <label className="block"><span className="text-[11px] uppercase tracking-widest text-slate-400">Country</span>
               <CountrySelect valueType="code" data-testid="account-edit-country" className="w-full mt-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" value={edit.country} onChange={(e) => setEdit({ ...edit, country: e.target.value })} /></label>
             <label className="block"><span className="text-[11px] uppercase tracking-widest text-slate-400">Mobile</span>

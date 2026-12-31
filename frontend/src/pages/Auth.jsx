@@ -7,10 +7,17 @@ import SEO from "@/components/SEO";
 import { trackEvent, EVENTS } from "@/lib/analytics";
 import { COUNTRY_CODES, CC_BY_ISO, toE164 } from "@/lib/countryCodes";
 
-const BUSINESS_ROLES = [
-  ["exporter", "Exporter"], ["importer", "Importer"], ["supplier", "Supplier"],
-  ["cha", "Customs House Agent (CHA)"], ["export_agent", "Export Agent"], ["consultant", "Consultant"],
-];
+import { TRADE_ROLES } from "@/lib/tradeRoles";
+import { getVerifyState } from "@/lib/verifyApi";
+
+// After Google sign-in: anyone who has not sent their details yet goes to Become a Verified Buyer.
+async function afterGoogle() {
+  try {
+    const s = await getVerifyState();
+    if (s?.profile?.role === "admin" || s?.submission || s?.verification_status === "verified") return "/account";
+  } catch (_) { /* fall through */ }
+  return "/verify";
+}
 
 const Shell = ({ title, sub, children }) => (
   <section className="min-h-[80vh] grid place-items-center px-6 py-20">
@@ -73,7 +80,7 @@ export function Login() {
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const navigate = useNavigate();
-  if (isAuthed) return <Navigate to="/account" replace />;
+  if (isAuthed && !loading) return <Navigate to="/account" replace />;
 
   const submit = async (e) => {
     e.preventDefault(); setErr(""); setLoading(true);
@@ -86,7 +93,7 @@ export function Login() {
     } catch (e) { setErr(loginErr(e)); }
     finally { setLoading(false); }
   };
-  const onGoogle = async () => { setErr(""); setLoading(true); try { await google(); trackEvent(EVENTS.USER_LOGIN, { method: "google" }); navigate("/account"); } catch (e) { setErr(googleErr(e)); } finally { setLoading(false); } };
+  const onGoogle = async () => { setErr(""); setLoading(true); try { await google(); trackEvent(EVENTS.USER_LOGIN, { method: "google" }); navigate(await afterGoogle()); } catch (e) { setErr(googleErr(e)); } finally { setLoading(false); } };
 
   const sendPhone = async (e) => {
     e.preventDefault(); setErr(""); setLoading(true);
@@ -167,13 +174,15 @@ export function Signup() {
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  if (isAuthed) return <Navigate to="/account" replace />;
+  if (isAuthed && !loading) return <Navigate to="/account" replace />;
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const sel = CC_BY_ISO[form.countryIso] || CC_BY_ISO.IN;
   const mobileE164 = toE164(sel.dial, form.mobile_number); // "" when left blank (optional)
 
   const submit = async (e) => {
-    e.preventDefault(); setErr(""); setLoading(true);
+    e.preventDefault(); setErr("");
+    if (!/^\+\d{8,15}$/.test(mobileE164)) { setErr("Please enter your mobile number."); return; }
+    setLoading(true);
     try {
       await signup(form.email.trim(), form.password);
       // mobile is OPTIONAL and stored in E.164 in the shared users record (both keys for app compatibility).
@@ -186,7 +195,7 @@ export function Signup() {
   };
   const onGoogle = async () => {
     setErr(""); setLoading(true);
-    try { await google(); await register({ role: form.role, mobile_number: mobileE164, mobile: mobileE164, country: sel.name, provider: "google" }); trackEvent(EVENTS.USER_REGISTERED, { method: "google", role: form.role }); navigate("/account"); }
+    try { await google(); await register({ role: form.role, mobile_number: mobileE164, mobile: mobileE164, country: sel.name, provider: "google" }); trackEvent(EVENTS.USER_REGISTERED, { method: "google", role: form.role }); navigate(await afterGoogle()); }
     catch (e) { setErr(googleErr(e)); } finally { setLoading(false); }
   };
 
@@ -202,12 +211,12 @@ export function Signup() {
             className="glass rounded-xl px-3 py-3 outline-none w-28 sm:w-36 shrink-0">
             {COUNTRY_CODES.map((c) => <option key={c.iso} value={c.iso} data-display-label={`${c.flag} ${c.dial}`}>{c.name} ({c.dial})</option>)}
           </ResponsiveSelect>
-          <input data-testid="signup-mobile" type="tel" inputMode="tel" className="flex-1 min-w-0 w-full glass rounded-xl px-3 py-3 outline-none" value={form.mobile_number} onChange={(e) => set("mobile_number", e.target.value)} placeholder="Mobile (optional)" />
+          <input data-testid="signup-mobile" type="tel" inputMode="tel" className="flex-1 min-w-0 w-full glass rounded-xl px-3 py-3 outline-none" value={form.mobile_number} onChange={(e) => set("mobile_number", e.target.value)} placeholder="Mobile number" required />
         </div>
         <p data-testid="signup-mobile-note" className="text-[11px] text-slate-500 mt-1.5">Your mobile number will be used for faster login and account recovery when Phone Login becomes available.</p>
         {mobileE164 && <p data-testid="signup-mobile-preview" className="text-[11px] text-cyan-300/80 mt-1">Saved as {mobileE164}</p>}
         <ResponsiveSelect data-testid="signup-role" aria-label="Business role" className={inp} value={form.role} onChange={(e) => set("role", e.target.value)}>
-          {BUSINESS_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          {TRADE_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </ResponsiveSelect>
         {err && <div data-testid="signup-error" className="text-rose-300 text-sm mt-2">{err}</div>}
         <button data-testid="signup-submit" disabled={loading} className="btn-primary w-full justify-center mt-4 disabled:opacity-50">{loading ? <CircleNotch size={16} className="animate-spin" /> : "Create account"}</button>

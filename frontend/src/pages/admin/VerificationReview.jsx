@@ -88,6 +88,7 @@ export default function VerificationReview() {
                       Confidence: {Math.round((it.confidence || 0) * 100)}% · {it.created_at ? new Date(it.created_at).toLocaleString() : ""}
                     </div>
                     {docc.company_name && <div className="text-sm text-slate-300 mt-1">Company: {docc.company_name}</div>}
+                    {it.crops?.length > 0 && <div className="text-sm text-slate-300 mt-1" data-testid={`verify-review-crops-${it.id}`}>Crops (rate wanted per kg): {it.crops.map((c) => `${c.name} ${c.rate}`).join(" · ")}</div>}
                     {docc.registration_number && <div className="text-xs text-slate-400">Reg. no: {docc.registration_number}</div>}
                     <ul className="text-xs text-slate-400 mt-2 list-disc ml-4 space-y-0.5">
                       {selfie.duplicate_face && <li className="text-amber-300">Duplicate face detected</li>}

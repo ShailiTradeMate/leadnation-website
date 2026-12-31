@@ -18,6 +18,12 @@ import {
 } from "@phosphor-icons/react";
 
 import { TRADE_ROLES, roleValue as toRoleValue, roleLabel } from "@/lib/tradeRoles";
+import { CropFields, cropsValid } from "@/components/verify/CropFields";
+import { AvailService } from "@/components/verify/AvailService";
+
+const BASE_REQ = [["name", "Full name"], ["mobile", "Mobile number"], ["country", "Country"], ["state", "State / Province"]];
+const BUSINESS_REQ = [["products", "Products you trade"], ["company_details.company_name", "Company name"], ["company_details.company_email", "Company email"],
+  ["company_details.company_phone", "Company contact number"], ["company_details.address", "Company address"]];
 
 // Give mobile users a rear-camera document capture; laptop users upload documents (no webcam capture).
 const IS_MOBILE = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent);
@@ -108,11 +114,12 @@ export default function VerifyBuyer() {
   const [cameraFor, setCameraFor] = useState(null); // 'selfie' | 'document'
   const seededRef = useRef(false);
   const [provided, setProvided] = useState({});     // fields already on the profile at load
+  const [crops, setCrops] = useState([{ name: "", rate: "" }]);
 
   const refresh = useCallback(async () => {
     const s = await getVerifyState();
     setState(s);
-    setRole(toRoleValue(s?.profile?.role));
+    setRole((r) => r || toRoleValue(s?.submission?.role) || toRoleValue(s?.profile?.role));
     if (!seededRef.current && s?.profile) {
       const p = s.profile;
       const cd = p.company_details || {};
@@ -129,6 +136,7 @@ export default function VerifyBuyer() {
         "company_details.address": cd.address || "",
       };
       setForm(seed);
+      if (s?.submission?.crops?.length) setCrops(s.submission.crops.map((c) => ({ name: c.name || "", rate: String(c.rate ?? "") })));
       // Track which values arrived pre-filled (so the UI can show "provided" vs "needs completion").
       const prov = {};
       Object.entries(seed).forEach(([k, v]) => { if (v) prov[k] = true; });
@@ -149,7 +157,12 @@ export default function VerifyBuyer() {
     getVerifyDocuments(country).then((d) => setDocCatalog(d || {})).catch(() => {});
   }, [state?.profile?.country]);
 
-  const missing = state?.completion?.missing || [];
+  const light = role === "farmer" || role === "student";
+  const farmer = role === "farmer";
+  const required = light ? BASE_REQ : [...BASE_REQ, ...BUSINESS_REQ];
+  const missing = required.filter(([k]) => !String(form[k] || "").trim());
+  const cropsOk = !farmer || cropsValid(crops);
+  const percent = Math.round((100 * (required.length - missing.length + (farmer && cropsOk ? 1 : 0))) / (required.length + (farmer ? 1 : 0)));
   const status = state?.verification_status || "unverified";
   const onField = (path, val) => setForm((f) => ({ ...f, [path]: val }));
   const onCountry = (e) => {
@@ -170,9 +183,12 @@ export default function VerifyBuyer() {
   const saveProfile = async () => {
     setErr("");
     if (!role) { setErr("Please select your trade role to continue."); return; }
+    if (missing.length) { setErr(`Please fill in: ${missing.map(([, l]) => l).join(", ")}.`); return; }
+    if (!/^\+?[\d\s()-]{8,20}$/.test(String(form.mobile || "").trim())) { setErr("Please enter a valid mobile number."); return; }
+    if (!cropsOk) { setErr("Please add each crop with its name and the rate you are looking for per kg."); return; }
     setBusy("profile");
     try {
-      const patch = buildPatch(form, state?.profile);  // only the fields the user actually filled
+      const patch = buildPatch(farmer ? { ...form, products: crops.map((c) => c.name.trim()).join(", ") } : form, state?.profile);
       if (Object.keys(patch).length) { await updateVerifyProfile(patch); await refresh(); }
       setStep(1);  // role is persisted at submit — step progression is decoupled from writes
     } catch (e) { setErr("Could not save your details. Please retry."); }
@@ -199,6 +215,7 @@ export default function VerifyBuyer() {
         document_file_id: doc?.id || null,
         doc_type: docType || null,
         notify_opt_in: weeklyOptIn,
+        crops: farmer ? crops.map((c) => ({ name: c.name.trim(), rate: Number(c.rate) })) : null,
         profile_patch: {},
       });
       setResult(r);
@@ -268,11 +285,11 @@ export default function VerifyBuyer() {
         {step === 0 && (
           <div data-testid="verify-step-profile">
             <div className="flex items-center justify-between mb-1">
-              <h2 className="font-display font-bold text-lg">Complete your business profile</h2>
-              <span className="text-xs text-slate-400">{state?.completion?.percent ?? 0}% complete</span>
+              <h2 className="font-display font-bold text-lg">{light ? "Complete your profile" : "Complete your business profile"}</h2>
+              <span className="text-xs text-slate-400" data-testid="verify-percent">{percent}% complete</span>
             </div>
             <div className="h-1.5 rounded-full bg-white/10 overflow-hidden mb-5">
-              <div className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400" style={{ width: `${state?.completion?.percent ?? 0}%` }} />
+              <div className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400" style={{ width: `${percent}%` }} />
             </div>
 
             {/* From your account — pre-filled at signup, no need to re-enter */}
@@ -287,7 +304,7 @@ export default function VerifyBuyer() {
                 </div>
                 <div>
                   <div className="text-slate-500 text-[11px] uppercase tracking-wider">Category</div>
-                  <div className="text-slate-200" data-testid="verify-prefill-category">{roleLabel(role || state?.profile?.role || account?.user?.user_role) || "—"}</div>
+                  <div className="text-slate-200" data-testid="verify-prefill-category">{roleLabel(role || toRoleValue(state?.profile?.role) || toRoleValue(account?.user?.user_role)) || "Not selected yet"}</div>
                 </div>
               </div>
             </div>
@@ -337,16 +354,18 @@ export default function VerifyBuyer() {
               </label>
 
               {/* Products */}
-              <PField path="products" label="Products you trade" value={form.products} onChange={onField} provided={provided.products} list />
+              {farmer
+                ? <CropFields crops={crops} setCrops={setCrops} india={/^india$/i.test(form.country || "")} />
+                : <PField path="products" label={light ? "Topics or products you want to learn (optional)" : "Products you trade"} value={form.products} onChange={onField} provided={provided.products} list optional={light} />}
 
-              {/* Company details */}
-              <PField path="company_details.company_name" label="Company name" value={form["company_details.company_name"]} onChange={onField} provided={provided["company_details.company_name"]} />
-              <PField path="company_details.company_email" label="Company email" value={form["company_details.company_email"]} onChange={onField} provided={provided["company_details.company_email"]} />
-              <PField path="company_details.company_phone" label="Company contact number" value={form["company_details.company_phone"]} onChange={onField} provided={provided["company_details.company_phone"]} />
-              <PField path="company_details.address" label="Company address (optional)" value={form["company_details.address"]} onChange={onField} provided={provided["company_details.address"]} optional />
+              {/* Company details: required for business categories, optional for farmers and learners */}
+              <PField path="company_details.company_name" label={light ? "Company / farm name (optional)" : "Company name"} value={form["company_details.company_name"]} onChange={onField} provided={provided["company_details.company_name"]} optional={light} />
+              <PField path="company_details.company_email" label={light ? "Company email (optional)" : "Company email"} value={form["company_details.company_email"]} onChange={onField} provided={provided["company_details.company_email"]} optional={light} />
+              <PField path="company_details.company_phone" label={light ? "Company contact number (optional)" : "Company contact number"} value={form["company_details.company_phone"]} onChange={onField} provided={provided["company_details.company_phone"]} optional={light} />
+              <PField path="company_details.address" label={light ? "Address (optional)" : "Company address"} value={form["company_details.address"]} onChange={onField} provided={provided["company_details.address"]} optional={light} />
             </div>
 
-            {missing.length === 0 && (
+            {role && missing.length === 0 && cropsOk && (
               <p className="text-sm text-emerald-300 mt-4 flex items-center gap-2" data-testid="verify-profile-complete"><CheckCircle size={16} weight="fill" /> Your profile is complete.</p>
             )}
 
@@ -390,15 +409,17 @@ export default function VerifyBuyer() {
         {/* STEP 2 — Document */}
         {step === 2 && (
           <div data-testid="verify-step-document">
-            <h2 className="font-display font-bold text-lg mb-1">Verify your business</h2>
-            <p className="text-sm text-slate-400 mb-4">Upload one official business document (e.g. GST / IEC / incorporation / trade license). Our team checks it and approves your application.</p>
+            <h2 className="font-display font-bold text-lg mb-1">{light ? "Verify your identity document" : "Verify your business"}</h2>
+            <p className="text-sm text-slate-400 mb-4">{light
+              ? "Upload one identity document (e.g. National ID Card such as Aadhar Card / PAN Card, or Passport). Our team checks it and approves your application."
+              : "Upload one official business document (e.g. GST / IEC / incorporation / trade license). Our team checks it and approves your application."}</p>
 
             <label className="block mb-3">
               <span className="text-[11px] uppercase tracking-widest text-slate-400">Document type</span>
               <ResponsiveSelect data-testid="verify-doc-type" value={docType} onChange={(e) => setDocType(e.target.value)}
                 className="w-full mt-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-cyan-400/40">
                 <option value="">Select document…</option>
-                {docOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+                {docOptions.map((o) => <option key={o} value={o}>{/national id/i.test(o) && !/aadhar/i.test(o) ? `${o} (Aadhar Card / PAN Card)` : o}</option>)}
                 <option value="Other business document">Other business document</option>
               </ResponsiveSelect>
             </label>
@@ -493,7 +514,8 @@ export default function VerifyBuyer() {
               </>
             )}
             <div className="mt-4 flex justify-center"><VerifiedBadge status={result.status} size="lg" /></div>
-            <Link to="/account" className="btn-ghost mt-6 inline-flex" data-testid="verify-result-account">Back to account</Link>
+            {result.status !== "rejected" && <AvailService country={form.country || state?.profile?.country} />}
+            <div><Link to="/account" className="btn-ghost mt-6 inline-flex" data-testid="verify-result-account">Back to account</Link></div>
           </div>
         )}
 

@@ -66,7 +66,18 @@ REQUIRED_FIELDS = [
     ("company_details.company_name", "Company name"),
     ("company_details.company_email", "Company email"),
     ("company_details.company_phone", "Company contact number"),
+    ("company_details.address", "Company address"),
 ]
+LIGHT_ROLES = {"farmer", "student"}
+ROLE_VALUES = {"importer", "exporter", "cha", "distributor", "manufacturer", "trader", "farmer", "student"}
+
+
+def _required(role=None):
+    """Farmers and learners do not need company details; farmers give crops instead of products."""
+    r = str(role or "").strip().lower()
+    if r not in LIGHT_ROLES:
+        return REQUIRED_FIELDS
+    return [f for f in REQUIRED_FIELDS if not f[0].startswith("company_details.") and f[0] != "products"]
 
 
 def _now() -> str:
@@ -293,12 +304,13 @@ async def _load_image_b64(file_id: str, owner: str):
 
 
 # ---------------- completion state ----------------
-def _completion(profile: dict) -> dict:
+def _completion(profile: dict, role=None) -> dict:
     missing = []
-    for path, label in REQUIRED_FIELDS:
+    fields = _required(role or profile.get("role"))
+    for path, label in fields:
         if not _is_filled(_get_nested(profile, path)):
             missing.append({"field": path, "label": label})
-    total = len(REQUIRED_FIELDS)
+    total = len(fields)
     filled = total - len(missing)
     return {"percent": round(100 * filled / total), "filled": filled, "total": total, "missing": missing}
 
@@ -321,7 +333,7 @@ async def verify_state(user: dict = Depends(require_user),
     return {
         "uid": uid,
         "profile": profile,
-        "completion": _completion(profile),
+        "completion": _completion(profile, (sub or {}).get("role")),
         "verification_status": (sub or {}).get("status") or profile.get("verification_status") or "unverified",
         "submission": _clean_submission(sub),
         "geid": (sub or {}).get("geid") or profile.get("geid"),
@@ -424,6 +436,25 @@ class SubmitReq(BaseModel):
     doc_type: Optional[str] = None
     profile_patch: Optional[dict] = None
     notify_opt_in: Optional[bool] = True
+    crops: Optional[list] = None
+
+
+def _clean_crops(items):
+    """Farmer crops: every line needs a name and a rate per kg above zero."""
+    out = []
+    for c in (items or [])[:20]:
+        c = c if isinstance(c, dict) else {}
+        name = str(c.get("name") or "").strip()[:80]
+        try:
+            rate = round(float(c.get("rate") or 0), 2)
+        except (TypeError, ValueError):
+            rate = 0
+        if not name or rate <= 0:
+            raise HTTPException(400, "Add each crop with its name and the rate you are looking for per kg.")
+        out.append({"name": name, "rate": rate})
+    if not out:
+        raise HTTPException(400, "Add at least one crop with the rate you are looking for per kg.")
+    return out
 
 
 def _entity_type_for(role: str) -> str:
@@ -471,9 +502,16 @@ async def submit_verification(body: SubmitReq, user: dict = Depends(require_user
     if not body.consent:
         raise HTTPException(400, "Consent to be listed as a Verified Buyer is required.")
 
+    role = (body.role or "").strip().lower()
+    if role not in ROLE_VALUES:
+        raise HTTPException(400, "Select a valid business category.")
+    crops = _clean_crops(body.crops) if role == "farmer" else []
+
     # 1) Persist any missing profile fields + role to the SHARED profile (DO owns it).
     profile0 = await _profile(uid, authorization)
     patch = dict(body.profile_patch or {})
+    if crops and not _is_filled(profile0.get("products")):
+        patch["products"] = [c["name"] for c in crops]
     from buyer_membership import validate_profile_patch
     validate_profile_patch(patch)
     if (profile0.get("role") or "") != "admin":  # never demote a platform admin
@@ -484,6 +522,11 @@ async def submit_verification(body: SubmitReq, user: dict = Depends(require_user
     profile = await _profile(uid, authorization)
 
     profile["email"] = user.get("email") or profile.get("email")
+    profile["mobile"] = profile.get("mobile") or profile.get("mobile_number")
+    profile["state"] = profile.get("state") or profile.get("province")
+    need = [label for path, label in _required(role) if path != "city" and not _is_filled(_get_nested(profile, path))]
+    if need:
+        raise HTTPException(400, "Please complete your profile first: " + ", ".join(need) + ".")
     pending = await db.admin_approval_requests.find_one({"uid": uid, "kind": "registry_claim", "status": {"$in": ["pending", "processing", "failed"]}}, {"_id": 0})
     if pending:
         raise HTTPException(409, "Your registry KYC is already awaiting approval.")
@@ -541,6 +584,7 @@ async def submit_verification(body: SubmitReq, user: dict = Depends(require_user
         "company_name": cd0.get("company_name") or cd0.get("name"),
         "company_email": cd0.get("company_email"),
         "company_phone": cd0.get("company_phone"),
+        "company_address": cd0.get("address"), "crops": crops,
         "consent": True, "notify_opt_in": bool(body.notify_opt_in), "geid": link.get("geid"), "linked": link.get("linked"),
         "state": profile.get("state") or profile.get("province"),
         "city": profile.get("city"),
@@ -583,7 +627,7 @@ async def submit_verification(body: SubmitReq, user: dict = Depends(require_user
             "geid": link.get("geid"), "linked": link.get("linked"),
             "submission": _clean_submission(submission),
             "verification_status": status,
-            "completion": _completion(profile)}
+            "completion": _completion(profile, role)}
 
 
 class UpgradeReq(BaseModel):
