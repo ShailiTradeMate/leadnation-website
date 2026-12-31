@@ -1,5 +1,5 @@
 import { ResponsiveSelect } from '@/components/ui/responsive-select';
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link, useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { GoogleLogo, CircleNotch, SignOut, CheckCircle } from "@phosphor-icons/react";
@@ -10,11 +10,13 @@ import { COUNTRY_CODES, CC_BY_ISO, toE164 } from "@/lib/countryCodes";
 import { TRADE_ROLES } from "@/lib/tradeRoles";
 import { getVerifyState } from "@/lib/verifyApi";
 
-// After Google sign-in: anyone who has not sent their details yet goes to Become a Verified Buyer.
+// After Google sign-in: anyone whose details are not complete yet goes to the verification page.
 async function afterGoogle() {
   try {
     const s = await getVerifyState();
-    if (s?.profile?.role === "admin" || s?.submission || s?.verification_status === "verified") return "/account";
+    if (s?.profile?.role === "admin" || s?.verification_status === "verified") return "/account";
+    const missing = (s?.completion?.missing || []).filter((m) => m.field !== "city");
+    if (s?.submission && !missing.length) return "/account";
   } catch (_) { /* fall through */ }
   return "/verify";
 }
@@ -80,7 +82,8 @@ export function Login() {
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const navigate = useNavigate();
-  if (isAuthed && !loading) return <Navigate to="/account" replace />;
+  const leaving = useRef(false); // true while a Google sign-in is choosing where to go
+  if (isAuthed && !leaving.current) return <Navigate to="/account" replace />;
 
   const submit = async (e) => {
     e.preventDefault(); setErr(""); setLoading(true);
@@ -93,7 +96,7 @@ export function Login() {
     } catch (e) { setErr(loginErr(e)); }
     finally { setLoading(false); }
   };
-  const onGoogle = async () => { setErr(""); setLoading(true); try { await google(); trackEvent(EVENTS.USER_LOGIN, { method: "google" }); navigate(await afterGoogle()); } catch (e) { setErr(googleErr(e)); } finally { setLoading(false); } };
+  const onGoogle = async () => { setErr(""); setLoading(true); leaving.current = true; try { await google(); trackEvent(EVENTS.USER_LOGIN, { method: "google" }); navigate(await afterGoogle(), { replace: true }); } catch (e) { leaving.current = false; setErr(googleErr(e)); } finally { setLoading(false); } };
 
   const sendPhone = async (e) => {
     e.preventDefault(); setErr(""); setLoading(true);
@@ -174,7 +177,8 @@ export function Signup() {
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  if (isAuthed && !loading) return <Navigate to="/account" replace />;
+  const leaving = useRef(false); // true while a Google sign-in is choosing where to go
+  if (isAuthed && !leaving.current) return <Navigate to="/account" replace />;
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const sel = CC_BY_ISO[form.countryIso] || CC_BY_ISO.IN;
   const mobileE164 = toE164(sel.dial, form.mobile_number); // "" when left blank (optional)
@@ -194,9 +198,9 @@ export function Signup() {
     } finally { setLoading(false); }
   };
   const onGoogle = async () => {
-    setErr(""); setLoading(true);
-    try { await google(); await register({ role: form.role, mobile_number: mobileE164, mobile: mobileE164, country: sel.name, provider: "google" }); trackEvent(EVENTS.USER_REGISTERED, { method: "google", role: form.role }); navigate(await afterGoogle()); }
-    catch (e) { setErr(googleErr(e)); } finally { setLoading(false); }
+    setErr(""); setLoading(true); leaving.current = true;
+    try { await google(); await register({ role: form.role, mobile_number: mobileE164, mobile: mobileE164, country: sel.name, provider: "google" }); trackEvent(EVENTS.USER_REGISTERED, { method: "google", role: form.role }); navigate(await afterGoogle(), { replace: true }); }
+    catch (e) { leaving.current = false; setErr(googleErr(e)); } finally { setLoading(false); }
   };
 
   return (

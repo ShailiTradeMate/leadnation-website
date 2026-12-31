@@ -260,7 +260,7 @@ export default function VerifyBuyer() {
         <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-cyan-500 to-violet-600 grid place-items-center mb-3">
           <ShieldCheck size={24} weight="fill" />
         </div>
-        <h1 className="font-display font-extrabold text-3xl sm:text-4xl">Become a Verified Buyer</h1>
+        <h1 className="font-display font-extrabold text-3xl sm:text-4xl" data-testid="verify-title">Become a Verified User</h1>
         <p className="text-slate-300 mt-2 max-w-xl mx-auto text-sm">
           Complete your business profile, verify your identity with a live selfie and a business document, and get the <span className="text-emerald-300">Verified Member</span> badge.
         </p>
