@@ -465,3 +465,7 @@ All engines verified pre-publish (iteration_90/91). VBIE recurring scheduler rew
 - Admin: `PUT /api/academy/admin/batch {ist: "YYYY-MM-DDTHH:MM"}` (IST, empty clears); admin payload `batch {ist, enrolled}`; enrolled = active unexpired subscriptions. UI `pages/admin/AcademyBatchDates.jsx` (testids admin-academy-dates, -batch-date, -batch-save, -batch-clear, admin-academy-enrolled).
 - `components/academy/EnrollBox.jsx` replaces "See plans": "Enroll now · Starts <date IST>" -> startCheckout(kind monthly) directly (guest -> /login). Price read from /pricing/config monthly (IN 499, INTL 9). Testids academy-enroll-box, academy-enroll-btn, academy-enroll-text, academy-frozen.
 - Tested: curl set/clear/invalid/401, non-admin 423 by script, guest + admin browser. Not tested: real payment, a subscribed non-admin in the browser.
+
+## 2026-12-31 — Academy: batch start email
+- `academy._batch_mail_loop` (every 60s, started in seed): within 24h after `startsAt`, emails each active unexpired subscriber (`academy_batch_open` template, CTA `/academy?tab=learn`, cc ADMIN_EMAIL). Claimed per user in `academy_batch_mails` (`_id: startsAt|uid`) so restarts never resend; a new start date sends again.
+- Academy.jsx reads `?tab=`. Tested by script with emailer.send stubbed (future 0, just opened 1 then 0, 2 days old 0); no real email sent.

@@ -29,7 +29,7 @@ export function BatchDates({ batch, reload }) {
         </div>
       </div>
       <p className="text-[11px] text-slate-500 mt-2" data-testid="admin-academy-batch-status">
-        {!batch?.startsAt ? "No start date set: the course is open to enrolled users." : batch.open ? "The batch has started: the course is open to enrolled users." : "The course is frozen for all learners until the start time. Admins can still open it."}
+        {!batch?.startsAt ? "No start date set: the course is open to enrolled users." : batch.open ? "The batch has started: the course is open to enrolled users." : "The course is frozen for all learners until the start time. Admins can still open it. Enrolled users get an email when it opens, with you in CC."}
         {msg && <span className="text-cyan-200"> {msg}</span>}
       </p>
     </div>

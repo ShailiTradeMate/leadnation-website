@@ -85,6 +85,7 @@ async def seed():
         await KB.replace_one({"id": e["id"]}, e, upsert=True)
     asyncio.create_task(_fill_bodies())
     asyncio.create_task(_alert_loop())
+    asyncio.create_task(_batch_mail_loop())
 
 
 # ---------------- Access ----------------
@@ -403,6 +404,58 @@ async def _storage_alert():
             await META.insert_one({"_id": "storage_alert", "at": _now().isoformat(), "stats": s})
     except Exception as exc:
         logging.warning("academy storage alert failed: %s", exc)
+
+
+emailer.BUILDERS["academy_batch_open"] = lambda c: (
+    f"Your batch has started · {COURSE}", emailer._shell(
+        "Your import export course is now open",
+        f"<p style='margin:0 0 14px;'>Hi {emailer._esc(c.get('name') or 'there')},</p>"
+        f"<p style='margin:0 0 14px;'>Your batch of the <strong>{COURSE}</strong> has started. All the videos, the Vametra Brain notes, "
+        "the exam and your certificate are open for you from now.</p>"
+        "<p style='margin:0;'>Sign in with your registered email and start with Part 1.</p>",
+        "Start Part 1", f"{emailer.SITE}/academy?tab=learn"))
+
+
+async def _batch_mails():
+    """Once per batch start: email every enrolled user (admin in CC). Claimed per user so restarts never resend."""
+    starts = (await _batch())["startsAt"]
+    if not starts:
+        return 0
+    age = (_now() - datetime.fromisoformat(starts)).total_seconds()
+    if age < 0 or age > 86400:
+        return 0
+    sent = 0
+    async for s in db.subscriptions.find({"status": "active"}, {"owner": 1, "until": 1}):
+        try:
+            if datetime.fromisoformat(s["until"]) <= _now():
+                continue
+        except Exception:
+            continue
+        person = await _person({"uid": s["owner"]})
+        if not person["email"]:
+            continue
+        key = f"{starts}|{s['owner']}"
+        try:
+            await db.academy_batch_mails.insert_one({"_id": key, "email": person["email"], "at": _now().isoformat()})
+        except Exception:
+            continue
+        res = await emailer.send("academy_batch_open", person["email"], {"name": person["name"]},
+                                 cc=[emailer.ADMIN_EMAIL] if emailer.ADMIN_EMAIL else None)
+        if res.get("sent"):
+            sent += 1
+        else:
+            await db.academy_batch_mails.delete_one({"_id": key})
+        await asyncio.sleep(0.6)
+    return sent
+
+
+async def _batch_mail_loop():
+    while True:
+        try:
+            await _batch_mails()
+        except Exception as exc:
+            logging.warning("academy batch mail failed: %s", exc)
+        await asyncio.sleep(60)
 
 
 async def _alert_loop():

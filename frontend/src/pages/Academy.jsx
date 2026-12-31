@@ -17,7 +17,7 @@ export default function Academy() {
   const { isAuthed, loading } = useAuth();
   const [course, setCourse] = useState(null);
   const [me, setMe] = useState(GUEST);
-  const [tab, setTabRaw] = useState("details");
+  const [tab, setTabRaw] = useState(() => (TABS.some(([k]) => k === new URLSearchParams(window.location.search).get("tab")) ? new URLSearchParams(window.location.search).get("tab") : "details"));
   const body = useRef(null);
   const setTab = (k) => { setTabRaw(k); setTimeout(() => body.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
 
